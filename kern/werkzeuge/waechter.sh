@@ -197,6 +197,17 @@ APK="app/build/BlockBridge-$NEU_NAME.apk"
 rm -f "$TMP/blockbridge.jks" "$TMP/blockbridge.pass"
 [ -f "$APK" ] || { SCHRITT="App bauen (APK fehlt)"; fehler; }
 
+# Nur der echte BlockBridge-Schlüssel darf Updates signieren – sonst lehnen die Apps sie ab.
+ECHTER_SCHLUESSEL=e687887604a5fe8ae8e7c2c583565f70a3e543bbcbd9552823dba83972e0ff72
+SIGNIERT=$("${ANDROID_SDK_ROOT}/build-tools/${BUILD_TOOLS:-36.1.0}/apksigner" verify --print-certs "$APK" 2>/dev/null |
+    grep -oP 'Signer #1 certificate SHA-256 digest: \K[0-9a-f]+')
+echo "Signiert mit Schlüssel ${SIGNIERT:-?}"
+if [ "$MIT_SCHLUESSEL" = 1 ] && [ "$SIGNIERT" != "$ECHTER_SCHLUESSEL" ]; then
+    SCHRITT="Signatur prüfen (das Secret BLOCKBRIDGE_SCHLUESSEL ist nicht der BlockBridge-Schlüssel)"
+    fehler
+fi
+[ "$MIT_SCHLUESSEL" = 1 ] && echo "Signatur stimmt: echter BlockBridge-Schlüssel."
+
 if [ "$TROCKEN" = 1 ]; then
     echo "TROCKEN: fertig gebaut ($APK), nichts hochgeladen."
     git -C "$WURZEL" diff --stat | tail -n 3
