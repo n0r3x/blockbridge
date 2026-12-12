@@ -106,6 +106,15 @@
         android:paddingLeft="4dp"
         android:text="@string/status_gestoppt"
         android:textAppearance="?android:attr/textAppearanceMedium" />
+    <Button
+        android:id="@+id/kachel"
+        style="?android:attr/borderlessButtonStyle"
+        android:layout_width="wrap_content"
+        android:layout_height="40dp"
+        android:text="@string/kachel_hinzufuegen"
+        android:textAllCaps="false"
+        android:textColor="?android:attr/colorAccent"
+        android:visibility="gone" />
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -153,10 +162,16 @@
     </ScrollView>
 
     <CheckBox
-        android:id="@+id/ausfuehrlich"
+        android:id="@+id/auto_beenden"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="4dp"
+        android:text="@string/auto_beenden"
+        android:textSize="13sp" />
+    <CheckBox
+        android:id="@+id/ausfuehrlich"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
         android:text="@string/ausfuehrlich"
         android:textSize="13sp" />
 

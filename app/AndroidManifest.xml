@@ -16,6 +16,7 @@
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <application
+        android:name=".BlockBridgeApp"
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
@@ -40,5 +41,20 @@
             android:name=".BrueckenService"
             android:exported="false"
             android:foregroundServiceType="connectedDevice" />
+
+        <!-- Schnellschalter in den Schnelleinstellungen -->
+        <service
+            android:name=".BrueckenKachel"
+            android:exported="true"
+            android:icon="@drawable/ic_stat_bruecke"
+            android:label="@string/kachel_name"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.service.quicksettings.TOGGLEABLE_TILE"
+                android:value="true" />
+        </service>
     </application>
 </manifest>

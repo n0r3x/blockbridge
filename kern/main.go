@@ -45,7 +45,7 @@ import (
 	"github.com/sandertv/gophertunnel/minecraft/protocol/packet"
 )
 
-const version = "1.7"
+const version = "1.8"
 
 var ausgabe sync.Mutex
 
@@ -126,7 +126,10 @@ func main() {
 	dnsServer := flag.String("dns", "", "nur Tests: DNS-Server für Prüfungen (host:port)")
 	wlan := flag.String("wlan", "", "WLAN-Adresse des Handys (von der App; sonst geschätzt)")
 	flag.BoolVar(&ausfuehrlich, "ausfuehrlich", false, "ausführliches Protokoll (zur Fehlersuche)")
+	sprache := flag.String("sprache", "de", "Sprache der Meldungen: de oder en")
+	nurStatus := flag.Bool("nur-status", false, "nur einmal den Status der Server abfragen (#S-Zeilen) und beenden")
 	flag.Parse()
+	englisch = *sprache == "en"
 	if ip := net.ParseIP(strings.TrimSpace(*wlan)); ip != nil && ip.To4() != nil {
 		wlanAdresse = ip.To4()
 	}
@@ -143,19 +146,23 @@ func main() {
 	for i, arg := range flag.Args() {
 		f, err := leseFavorit(i, arg)
 		if err != nil {
-			melde("Fehler: " + err.Error())
+			melde(t("Fehler: ") + err.Error())
 			os.Exit(2)
 		}
 		favoriten = append(favoriten, f)
+	}
+	if *nurStatus {
+		statusEinmal(favoriten)
+		return
 	}
 
 	hub, err := starteLan(*port, melde)
 	if err != nil {
 		var adr *net.OpError
 		if errors.As(err, &adr) {
-			melde(fmt.Sprintf("Fehler: Port %d ist auf diesem Handy belegt. Eine andere App nutzt ihn gerade – bitte andere Spiele- und LAN-Apps ganz beenden und neu starten.", *port))
+			melde(tf("Fehler: Port %d ist auf diesem Handy belegt. Eine andere App nutzt ihn gerade – bitte andere Spiele- und LAN-Apps ganz beenden und neu starten.", *port))
 		} else {
-			melde("Fehler beim Start: " + err.Error())
+			melde(t("Fehler beim Start: ") + err.Error())
 		}
 		os.Exit(3)
 	}
@@ -167,10 +174,10 @@ func main() {
 		token := strings.TrimSpace(os.Getenv("BLOCKBRIDGE_DUCKDNS_TOKEN"))
 		switch {
 		case err != nil:
-			melde("HTTPS: " + err.Error())
+			melde(t("HTTPS: ") + err.Error())
 			melde("#H fehler Name")
 		case token == "":
-			melde("HTTPS: Der DuckDNS-Token fehlt. Bitte unter „HTTPS für die Konsole“ eintragen.")
+			melde(t("HTTPS: Der DuckDNS-Token fehlt. Bitte unter „HTTPS für die Konsole“ eintragen."))
 			melde("#H fehler Token")
 		default:
 			ordner := *daten
@@ -181,7 +188,7 @@ func main() {
 			httpsNamen.starte()
 		}
 	} else if *relaisPort > 0 {
-		melde("Hinweis: Ohne DuckDNS-Name kann die Konsole nicht zum Server wechseln (sie verlangt seit 1.26.70 HTTPS). Bitte unter „HTTPS für die Konsole“ einrichten.")
+		melde(t("Hinweis: Ohne DuckDNS-Name kann die Konsole nicht zum Server wechseln (sie verlangt seit 1.26.70 HTTPS). Bitte unter „HTTPS für die Konsole“ einrichten."))
 	}
 
 	technik := slog.New(slog.NewTextHandler(technikAusgabe{}, &slog.HandlerOptions{Level: slog.LevelError}))
@@ -196,7 +203,7 @@ func main() {
 	// Serverkennung: nur, wenn das Angebot der Konsole selbst eine enthält (siehe kennungMitsenden).
 	kennungSchluessel, err := ecdsa.GenerateKey(elliptic.P384(), rand.Reader)
 	if err != nil {
-		melde("Fehler beim Start: " + err.Error())
+		melde(t("Fehler beim Start: ") + err.Error())
 		os.Exit(3)
 	}
 	kennung := func(context.Context) (*nethernet.Identity, error) {
@@ -211,7 +218,7 @@ func main() {
 			if r, err := starteRelais(f, *relaisPort+f.nr); err == nil {
 				f.relais = r
 			} else {
-				melde(fmt.Sprintf("Hinweis: Relais-Port %d ist belegt, schicke direkt weiter (%s).", *relaisPort+f.nr, kurz(err)))
+				melde(tf("Hinweis: Relais-Port %d ist belegt, schicke direkt weiter (%s).", *relaisPort+f.nr, kurz(err)))
 			}
 		}
 		f.eintrag = hub.neuerEintrag()
@@ -238,14 +245,14 @@ func main() {
 			},
 		}, f.eintrag.NetworkID())
 		if err != nil {
-			melde("Fehler beim Start für " + f.adresse() + ": " + err.Error())
+			melde(tf("Fehler beim Start für %s: %s", f.adresse(), err.Error()))
 			os.Exit(3)
 		}
 		defer l.Close()
 		go nimmAn(l, f, *frueh)
 		go fragStatusAb(f)
 	}
-	melde(fmt.Sprintf("BlockBridge %s läuft (Minecraft %s, Protokoll %d). %d Server auf der LAN-Liste.",
+	melde(tf("BlockBridge %s läuft (Minecraft %s, Protokoll %d). %d Server auf der LAN-Liste.",
 		version, protocol.CurrentVersion, protocol.CurrentProtocol, len(favoriten)))
 
 	// Läuft, bis die App stdin schließt.
@@ -263,7 +270,7 @@ func leseFavorit(nr int, arg string) (*favorit, error) {
 	}
 	n, err := strconv.ParseUint(p, 10, 16)
 	if err != nil || n == 0 || host == "" {
-		return nil, fmt.Errorf("Adresse %q ist ungültig", arg)
+		return nil, fmt.Errorf(t("Adresse %q ist ungültig"), arg)
 	}
 	return &favorit{nr: nr, host: host, port: uint16(n), name: strings.TrimSpace(name)}, nil
 }
@@ -305,25 +312,54 @@ func (f *favorit) aktualisiereAnzeige() {
 
 // ------------------------------------------------------------ Serverstatus
 
-func fragStatusAb(f *favorit) {
+func statusClient() *endpoint.Client {
 	unsicher := &http.Client{Timeout: 8 * time.Second, Transport: &http.Transport{
 		// Bedrock-Server haben meist kein offizielles Zertifikat; hier geht es nur um den Status.
 		TLSClientConfig: &tls.Config{InsecureSkipVerify: true},
 	}}
-	client := endpoint.ClientConfig{HTTPClient: unsicher}.New()
-	for {
-		var s endpoint.Status
-		var err error
-		var gegangen string
-		for _, schema := range []string{"https://", "http://"} {
-			ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
-			s, err = client.Status(ctx, schema+f.adresse())
-			cancel()
-			if err == nil {
-				gegangen = schema
-				break
-			}
+	return endpoint.ClientConfig{HTTPClient: unsicher}.New()
+}
+
+// statusAbfragen fragt den Server einmal nach Name, Version und Spielern (erst HTTPS, dann HTTP).
+func statusAbfragen(client *endpoint.Client, f *favorit) (s endpoint.Status, schema string, err error) {
+	for _, schema = range []string{"https://", "http://"} {
+		ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
+		s, err = client.Status(ctx, schema+f.adresse())
+		cancel()
+		if err == nil {
+			return s, schema, nil
 		}
+	}
+	return s, "", err
+}
+
+// statusZeile ist die Steuerzeile für die App: "#S <nr> ok <spieler> <max> <version> <name>" oder "#S <nr> aus <grund>".
+func statusZeile(f *favorit, s endpoint.Status, err error) string {
+	if err != nil {
+		return fmt.Sprintf("#S %d aus %s", f.nr, kurz(err))
+	}
+	return fmt.Sprintf("#S %d ok %d %d %s %s", f.nr, s.PlayerCount, s.MaxPlayerCount, s.Version, ohneFarben(s.ServerName))
+}
+
+// statusEinmal: für die App, wenn die Brücke nicht läuft – alle Server gleichzeitig abfragen, dann Ende.
+func statusEinmal(favoriten []*favorit) {
+	client := statusClient()
+	var wg sync.WaitGroup
+	for _, f := range favoriten {
+		wg.Add(1)
+		go func(f *favorit) {
+			defer wg.Done()
+			s, _, err := statusAbfragen(client, f)
+			melde(statusZeile(f, s, err))
+		}(f)
+	}
+	wg.Wait()
+}
+
+func fragStatusAb(f *favorit) {
+	client := statusClient()
+	for {
+		s, gegangen, err := statusAbfragen(client, f)
 		f.mu.Lock()
 		vorher := f.erreicht
 		ok := err == nil
@@ -336,20 +372,20 @@ func fragStatusAb(f *favorit) {
 		f.mu.Unlock()
 		if ok {
 			if vorher == nil || !*vorher || alt == nil || alt.ServerName != s.ServerName || alt.Version != s.Version {
-				melde(fmt.Sprintf("Server erreichbar (%s): „%s“ (%s), Version %s, %d/%d Spieler.",
+				melde(tf("Server erreichbar (%s): „%s“ (%s), Version %s, %d/%d Spieler.",
 					strings.TrimSuffix(gegangen, "://"), ohneFarben(s.ServerName), f.adresse(), s.Version, s.PlayerCount, s.MaxPlayerCount))
 				if s.Protocol > int(protocol.CurrentProtocol) {
-					melde(fmt.Sprintf("Hinweis: Der Server ist neuer (Protokoll %d) als BlockBridge (%d). BlockBridge versucht es trotzdem.",
+					melde(tf("Hinweis: Der Server ist neuer (Protokoll %d) als BlockBridge (%d). BlockBridge versucht es trotzdem.",
 						s.Protocol, protocol.CurrentProtocol))
 					melde(fmt.Sprintf("#U %d", s.Protocol)) // App sucht sofort nach einem Update
 				}
 			}
-			melde(fmt.Sprintf("#S %d ok %d %d %s %s", f.nr, s.PlayerCount, s.MaxPlayerCount, s.Version, ohneFarben(s.ServerName)))
+			melde(statusZeile(f, s, nil))
 		} else {
 			if vorher == nil || *vorher {
-				melde(fmt.Sprintf("Server %s antwortet nicht (%s). Stimmen Adresse und Port?", f.adresse(), kurz(err)))
+				melde(tf("Server %s antwortet nicht (%s). Stimmen Adresse und Port?", f.adresse(), kurz(err)))
 			}
-			melde(fmt.Sprintf("#S %d aus %s", f.nr, kurz(err)))
+			melde(statusZeile(f, s, err))
 		}
 		f.aktualisiereAnzeige()
 		time.Sleep(30 * time.Second)
@@ -373,15 +409,15 @@ func weiterleiten(c *minecraft.Conn, f *favorit, frueh time.Duration) {
 	defer c.Close()
 	wer := c.IdentityData().DisplayName
 	if wer == "" {
-		wer = "Die Konsole"
+		wer = t("Die Konsole")
 	}
 	if id := c.Proto().ID(); id != protocol.CurrentProtocol {
-		melde(fmt.Sprintf("Hinweis: %s nutzt Protokoll %d, BlockBridge kennt %d. Versuche es trotzdem.", wer, id, protocol.CurrentProtocol))
+		melde(tf("Hinweis: %s nutzt Protokoll %d, BlockBridge kennt %d. Versuche es trotzdem.", wer, id, protocol.CurrentProtocol))
 		if id > protocol.CurrentProtocol {
 			melde(fmt.Sprintf("#U %d", id)) // App sucht sofort nach einem Update
 		}
 	}
-	melde(fmt.Sprintf("%s tritt „%s“ bei …", wer, ohneFarben(f.anzeigeName())))
+	melde(tf("%s tritt „%s“ bei …", wer, ohneFarben(f.anzeigeName())))
 
 	weg := make(chan struct{})
 	go func() {
@@ -398,14 +434,14 @@ func weiterleiten(c *minecraft.Conn, f *favorit, frueh time.Duration) {
 			ziel := ip.String()
 			if httpsNamen.zertifikat() != nil {
 				if err := httpsNamen.aktualisiereAdresse(ip); err != nil {
-					melde("HTTPS: " + err.Error())
+					melde(t("HTTPS: ") + err.Error())
 				}
 				ziel = httpsNamen.name
 			} else if httpsNamen != nil {
-				melde("HTTPS: Das Zertifikat ist noch nicht da – die Konsole wird es ablehnen. Bitte warten, bis „Zertifikat erhalten“ im Protokoll steht.")
+				melde(t("HTTPS: Das Zertifikat ist noch nicht da – die Konsole wird es ablehnen. Bitte warten, bis „Zertifikat erhalten“ im Protokoll steht."))
 			}
 			transfer = &packet.Transfer{Address: ziel, Port: uint16(f.relais.port)}
-			detail(fmt.Sprintf("Weiterleitung über das BlockBridge-Relais %s:%d.", ziel, f.relais.port))
+			detail(tf("Weiterleitung über das BlockBridge-Relais %s:%d.", ziel, f.relais.port))
 		}
 	}
 
@@ -413,9 +449,9 @@ func weiterleiten(c *minecraft.Conn, f *favorit, frueh time.Duration) {
 	// Weiterleitung wohl nicht geklappt: Dann gleich nach dem Spielstart weiterschicken.
 	schluessel := c.IdentityData().XUID + "|" + wer
 	fruehMoeglich := frueh > 0
-	if t, ok := fruehVersucht.Load(schluessel); fruehMoeglich && ok && time.Since(t.(time.Time)) < 90*time.Second {
+	if zeit, ok := fruehVersucht.Load(schluessel); fruehMoeglich && ok && time.Since(zeit.(time.Time)) < 90*time.Second {
 		fruehMoeglich = false
-		detail("Zweiter Versuch kurz nach dem ersten: diesmal erst nach dem Spielstart.")
+		detail(t("Zweiter Versuch kurz nach dem ersten: diesmal erst nach dem Spielstart."))
 	}
 
 	// Stufe 1: sofort, noch vor dem Spielstart. Braucht nur die Anmelde-Pakete, die sich
@@ -427,7 +463,7 @@ func weiterleiten(c *minecraft.Conn, f *favorit, frueh time.Duration) {
 		select {
 		case <-weg:
 			fruehVersucht.Store(schluessel, time.Now())
-			melde(fmt.Sprintf("%s wurde zu %s weitergeschickt.", wer, f.adresse()))
+			melde(tf("%s wurde zu %s weitergeschickt.", wer, f.adresse()))
 			melde(fmt.Sprintf("#T %d frueh", f.nr))
 			return
 		case <-time.After(frueh):
@@ -437,12 +473,12 @@ func weiterleiten(c *minecraft.Conn, f *favorit, frueh time.Duration) {
 	// Stufe 2: erst eine leere Welt starten, dann weiterschicken.
 	// StartGame kehrt zurück, sobald die Konsole „gespawnt“ ist (SetLocalPlayerAsInitialised).
 	if fruehMoeglich {
-		detail("Die Konsole reagiert erst nach dem Spielstart, versuche es so …")
+		detail(t("Die Konsole reagiert erst nach dem Spielstart, versuche es so …"))
 	} else {
-		detail("Kurze Ladewelt, danach geht es weiter zum Server …")
+		detail(t("Kurze Ladewelt, danach geht es weiter zum Server …"))
 	}
 	if err := c.StartGameTimeout(leereWelt(), 30*time.Second); err != nil {
-		melde("Fehler beim Spielstart: " + kurz(err))
+		melde(t("Fehler beim Spielstart: ") + kurz(err))
 		melde(fmt.Sprintf("#T %d fehler", f.nr))
 		return
 	}
@@ -454,13 +490,13 @@ func weiterleiten(c *minecraft.Conn, f *favorit, frueh time.Duration) {
 	select {
 	case <-weg:
 		if f.relais != nil && httpsNamen.zertifikat() != nil {
-			melde(fmt.Sprintf("%s ist auf dem Weg zum Server …", wer))
+			melde(tf("%s ist auf dem Weg zum Server …", wer))
 		} else {
-			melde(fmt.Sprintf("%s wurde zu %s weitergeschickt.", wer, f.adresse()))
+			melde(tf("%s wurde zu %s weitergeschickt.", wer, f.adresse()))
 		}
 		melde(fmt.Sprintf("#T %d spaet", f.nr))
 	case <-time.After(15 * time.Second):
-		melde("Die Konsole hat die Weiterleitung nicht angenommen.")
+		melde(t("Die Konsole hat die Weiterleitung nicht angenommen."))
 		melde(fmt.Sprintf("#T %d fehler", f.nr))
 	}
 }
@@ -509,7 +545,7 @@ func (technikAusgabe) Write(b []byte) (int, error) {
 	if i := strings.Index(text, "msg="); i >= 0 {
 		text = text[i+4:]
 	}
-	melde("Technik: " + kurzText(text, 300))
+	melde(t("Technik: ") + kurzText(text, 300))
 	if strings.Contains(text, "error handling offer") {
 		diag.abschluss(0, " zum fehlgeschlagenen Beitritt")
 	}
@@ -533,11 +569,11 @@ func kurz(err error) string {
 	var ne net.Error
 	switch {
 	case errors.As(err, &ne) && ne.Timeout():
-		return "keine Antwort"
+		return t("keine Antwort")
 	case strings.Contains(err.Error(), "connection refused"):
-		return "Verbindung abgelehnt"
+		return t("Verbindung abgelehnt")
 	case strings.Contains(err.Error(), "no such host"):
-		return "Adresse nicht gefunden"
+		return t("Adresse nicht gefunden")
 	}
 	return kurzText(err.Error(), 120)
 }

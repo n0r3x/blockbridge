@@ -32,9 +32,11 @@ final class Favoriten {
     private static final String KEY_LISTE = "favoriten";
     private static final String KEY_ALT = "adresse"; // aus Version 1.0 bis 1.2
 
+    private static final String DATEI_NAMEN = "servernamen";
+
     /** Letzter Zustand je Adresse, z. B. "3/10 Spieler · 1.26.70" oder "nicht erreichbar". */
     static final Map<String, String> ZUSTAND = new ConcurrentHashMap<>();
-    /** Vom Server gemeldeter Name je Adresse. */
+    /** Vom Server gemeldeter Name je Adresse (auch gespeichert, damit er gleich beim Öffnen dasteht). */
     static final Map<String, String> SERVERNAME = new ConcurrentHashMap<>();
 
     private Favoriten() {
@@ -82,6 +84,44 @@ final class Favoriten {
             }
         }
         return aktiv;
+    }
+
+    /** Name, den der Server zuletzt gemeldet hat, oder null. */
+    static String servername(Context c, String adresse) {
+        String n = SERVERNAME.get(adresse);
+        if (n == null) {
+            n = c.getSharedPreferences(DATEI_NAMEN, Context.MODE_PRIVATE).getString(adresse, null);
+            if (n != null) {
+                SERVERNAME.put(adresse, n);
+            }
+        }
+        return n;
+    }
+
+    /**
+     * Wertet eine Statuszeile des Kerns aus:
+     * "#S <nr> ok <spieler> <max> <version> <name>" oder "#S <nr> aus <grund>".
+     * nr zählt in der Reihenfolge, in der die Server dem Kern übergeben wurden.
+     */
+    static void statusZeile(Context c, String zeile, List<Eintrag> uebergeben) {
+        String[] t = zeile.split(" ", 7);
+        try {
+            Eintrag e = uebergeben.get(Integer.parseInt(t[1]));
+            if ("ok".equals(t[2]) && t.length >= 6) {
+                ZUSTAND.put(e.adresse, T.s(R.string.zustand_spieler, t[3], t[4], t[5]));
+                if (t.length == 7 && !t[6].trim().isEmpty()) {
+                    String name = t[6].trim();
+                    if (!name.equals(SERVERNAME.put(e.adresse, name))) {
+                        c.getSharedPreferences(DATEI_NAMEN, Context.MODE_PRIVATE).edit()
+                                .putString(e.adresse, name).apply();
+                    }
+                }
+            } else {
+                ZUSTAND.put(e.adresse, T.s(R.string.zustand_aus));
+            }
+        } catch (RuntimeException ungueltig) {
+            // Zeile ignorieren
+        }
     }
 
     private static String ohneTrenner(String s) {

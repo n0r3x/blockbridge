@@ -1,5 +1,14 @@
 # Änderungen
 
+## 1.8
+- Schnellschalter: Kachel „BlockBridge“ in den Schnelleinstellungen startet und stoppt die Brücke
+  ohne die App zu öffnen (ab Android 13 lässt sie sich direkt aus der App hinzufügen).
+- Servername, Version und Spielerzahl stehen schon beim Öffnen da, auch wenn die Brücke aus ist.
+- „Nach dem Wechsel automatisch beenden“: Die Brücke stoppt 5 Minuten nach dem Wechsel zum
+  Server von selbst, solange keine weitere Konsole sucht (abschaltbar).
+- Englisch: App und Protokoll richten sich nach der Handysprache (Deutsch oder Englisch).
+- Alte, nicht mehr genutzte Teile der Java-Brücke entfernt.
+
 ## 1.7
 - Neues Symbol: Das Portal schwebt frei, rundherum abwechselnd Voxel-Köpfe (Figur und Ork).
 - Updates über GitHub: BlockBridge sucht alle paar Stunden nach einer neuen Version und sofort,

@@ -59,16 +59,16 @@ final class Https {
         String rest = t.length > 2 ? t[2] : "";
         switch (art) {
             case "ok":
-                status = "Zertifikat gültig bis " + rest + " ✓";
+                status = T.s(R.string.h_gueltig, rest);
                 break;
             case "holt":
-                status = "Zertifikat wird geholt …";
+                status = T.s(R.string.h_holt);
                 break;
             case "dns":
-                status = "Router blockiert den Namen? Siehe Protokoll.";
+                status = T.s(R.string.h_dns);
                 break;
             case "fehler":
-                status = "Fehler (" + rest + ") – siehe Protokoll.";
+                status = T.s(R.string.h_fehler, rest);
                 break;
             default:
                 break;
@@ -104,7 +104,7 @@ final class Https {
             s = s.substring(0, s.length() - ".duckdns.org".length());
         }
         if (s.isEmpty() || !s.matches("[a-z0-9-]+")) {
-            throw new IllegalArgumentException("Bitte nur den Namen, z. B. meinname oder meinname.duckdns.org");
+            throw new IllegalArgumentException(T.s(R.string.h_name_falsch));
         }
         return s;
     }
@@ -113,7 +113,7 @@ final class Https {
     static String tokenLesen(String eingabe) {
         String t = eingabe.trim().toLowerCase(Locale.ROOT);
         if (!t.matches("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")) {
-            throw new IllegalArgumentException("Den Token oben auf duckdns.org kopieren (36 Zeichen mit Bindestrichen)");
+            throw new IllegalArgumentException(T.s(R.string.h_token_falsch));
         }
         return t;
     }

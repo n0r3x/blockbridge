@@ -66,7 +66,7 @@ func leseDuckDNSName(s string) (string, error) {
 	s = strings.TrimSuffix(strings.SplitN(s, "/", 2)[0], ".")
 	s = strings.TrimSuffix(s, ".duckdns.org")
 	if s == "" || strings.ContainsAny(s, ". _:") {
-		return "", fmt.Errorf("DuckDNS-Name %q ungültig (Beispiel: meinname oder meinname.duckdns.org)", s)
+		return "", fmt.Errorf(t("DuckDNS-Name %q ungültig (Beispiel: meinname oder meinname.duckdns.org)"), s)
 	}
 	return s, nil
 }
@@ -101,12 +101,12 @@ func (n *httpsName) starte() {
 	go func() {
 		if ip := eigeneWLANAdresse(); ip != nil {
 			if err := n.aktualisiereAdresse(ip); err != nil {
-				melde("HTTPS: " + err.Error())
+				melde(t("HTTPS: ") + err.Error())
 				melde("#H fehler DuckDNS")
 			}
 		}
 		if z := n.zertifikat(); z != nil {
-			melde(fmt.Sprintf("HTTPS bereit: %s (Zertifikat bis %s).", n.name, n.ablauf.Format("02.01.2006")))
+			melde(tf("HTTPS bereit: %s (Zertifikat bis %s).", n.name, n.ablauf.Format("02.01.2006")))
 			melde("#H ok " + n.ablauf.Format("02.01.2006"))
 		}
 		for {
@@ -119,13 +119,13 @@ func (n *httpsName) starte() {
 				return
 			}
 			if braucht {
-				melde(fmt.Sprintf("HTTPS: Hole ein Zertifikat für %s bei Let's Encrypt. Das dauert 1–3 Minuten …", n.name))
+				melde(tf("HTTPS: Hole ein Zertifikat für %s bei Let's Encrypt. Das dauert 1–3 Minuten …", n.name))
 				melde("#H holt")
 				ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
 				err := n.hole(ctx)
 				cancel()
 				if err != nil {
-					melde("HTTPS: Zertifikat konnte nicht geholt werden: " + kurzText(err.Error(), 220) + " Neuer Versuch in einer Stunde.")
+					melde(tf("HTTPS: Zertifikat konnte nicht geholt werden: %s Neuer Versuch in einer Stunde.", kurzText(err.Error(), 220)))
 					if n.zertifikat() != nil {
 						melde("#H ok " + n.ablauf.Format("02.01.2006"))
 					} else {
@@ -133,7 +133,7 @@ func (n *httpsName) starte() {
 					}
 					warte = time.Hour
 				} else {
-					melde(fmt.Sprintf("HTTPS: Zertifikat für %s erhalten (gültig bis %s). Die Konsole kann jetzt zum Server.", n.name, n.ablauf.Format("02.01.2006")))
+					melde(tf("HTTPS: Zertifikat für %s erhalten (gültig bis %s). Die Konsole kann jetzt zum Server.", n.name, n.ablauf.Format("02.01.2006")))
 					melde("#H ok " + n.ablauf.Format("02.01.2006"))
 				}
 			}
@@ -160,7 +160,7 @@ func (n *httpsName) aktualisiereAdresse(ip net.IP) error {
 	n.mu.Lock()
 	n.adresse = ip.String()
 	n.mu.Unlock()
-	detail(fmt.Sprintf("HTTPS: %s zeigt jetzt auf dieses Handy (%s).", n.name, ip))
+	detail(tf("HTTPS: %s zeigt jetzt auf dieses Handy (%s).", n.name, ip))
 	go n.pruefeAufloesung(ip)
 	return nil
 }
@@ -189,20 +189,20 @@ func (n *httpsName) pruefeAufloesung(ip net.IP) {
 		}
 		for _, a := range adressen {
 			if a == ip.String() {
-				detail("HTTPS: Der Router löst den Namen richtig auf.")
+				detail(t("HTTPS: Der Router löst den Namen richtig auf."))
 				return
 			}
 		}
 		if versuch == 3 {
-			wo := "Der Router"
+			wo := t("Der Router")
 			if server == "" {
-				wo = "Das Handy"
+				wo = t("Das Handy")
 			}
 			melde("#H dns")
 			if err != nil {
-				melde(fmt.Sprintf("HTTPS: %s löst %s nicht auf (%s). Falls die Konsole gleich scheitert: Im Router für %s den DNS-Rebind-Schutz abschalten bzw. eine Ausnahme eintragen.", wo, n.name, kurz(err), n.name))
+				melde(tf("HTTPS: %s löst %s nicht auf (%s). Falls die Konsole gleich scheitert: Im Router für %s den DNS-Rebind-Schutz abschalten bzw. eine Ausnahme eintragen.", wo, n.name, kurz(err), n.name))
 			} else {
-				melde(fmt.Sprintf("HTTPS: %s löst %s zu %v auf statt zu %s. Möglicherweise DNS-Rebind-Schutz im Router.", wo, n.name, adressen, ip))
+				melde(tf("HTTPS: %s löst %s zu %v auf statt zu %s. Möglicherweise DNS-Rebind-Schutz im Router.", wo, n.name, adressen, ip))
 			}
 		}
 	}
@@ -216,11 +216,11 @@ func (n *httpsName) duckdns(werte url.Values) error {
 	defer cancel()
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, n.api+"/update?"+werte.Encode(), nil)
 	if err != nil {
-		return errors.New("DuckDNS-Anfrage ungültig")
+		return errors.New(t("DuckDNS-Anfrage ungültig"))
 	}
 	res, err := http.DefaultClient.Do(req)
 	if err != nil {
-		return errors.New("DuckDNS nicht erreichbar: " + ohneGeheimnis(err.Error(), n.token))
+		return errors.New(t("DuckDNS nicht erreichbar: ") + ohneGeheimnis(err.Error(), n.token))
 	}
 	defer res.Body.Close()
 	body, _ := io.ReadAll(io.LimitReader(res.Body, 512))
@@ -228,7 +228,7 @@ func (n *httpsName) duckdns(werte url.Values) error {
 		n.mu.Lock()
 		n.gesperrt = true
 		n.mu.Unlock()
-		return errors.New("DuckDNS lehnt ab. Stimmen Name und Token? Bitte in BlockBridge unter „HTTPS für die Konsole“ prüfen.")
+		return errors.New(t("DuckDNS lehnt ab. Stimmen Name und Token? Bitte in BlockBridge unter „HTTPS für die Konsole“ prüfen."))
 	}
 	return nil
 }
@@ -244,7 +244,7 @@ func ohneGeheimnis(s, geheim string) string {
 func (n *httpsName) hole(ctx context.Context) error {
 	konto, err := n.kontoSchluessel()
 	if err != nil {
-		return fmt.Errorf("Kontoschlüssel: %w", err)
+		return fmt.Errorf(t("Kontoschlüssel: %w"), err)
 	}
 	hc := http.DefaultClient
 	if n.unsicher {
@@ -252,18 +252,18 @@ func (n *httpsName) hole(ctx context.Context) error {
 	}
 	c := &acme.Client{Key: konto, DirectoryURL: n.acmeURL, HTTPClient: hc, UserAgent: "BlockBridge/" + version}
 	if _, err := c.Register(ctx, &acme.Account{}, acme.AcceptTOS); err != nil && !errors.Is(err, acme.ErrAccountAlreadyExists) {
-		return fmt.Errorf("Anmeldung bei Let's Encrypt: %w", err)
+		return fmt.Errorf(t("Anmeldung bei Let's Encrypt: %w"), err)
 	}
 	auftrag, err := c.AuthorizeOrder(ctx, acme.DomainIDs(n.name))
 	if err != nil {
-		return fmt.Errorf("Auftrag: %w", err)
+		return fmt.Errorf(t("Auftrag: %w"), err)
 	}
 	// Die Auftragsadresse kommt nur bei der Anlage mit (Location-Kopf); später fehlt sie oft.
 	auftragURL := auftrag.URI
 	for _, zurl := range auftrag.AuthzURLs {
 		z, err := c.GetAuthorization(ctx, zurl)
 		if err != nil {
-			return fmt.Errorf("Prüfauftrag: %w", err)
+			return fmt.Errorf(t("Prüfauftrag: %w"), err)
 		}
 		if z.Status == acme.StatusValid {
 			continue
@@ -275,7 +275,7 @@ func (n *httpsName) hole(ctx context.Context) error {
 			}
 		}
 		if aufgabe == nil {
-			return errors.New("Let's Encrypt bietet keinen DNS-Nachweis an")
+			return errors.New(t("Let's Encrypt bietet keinen DNS-Nachweis an"))
 		}
 		wert, err := c.DNS01ChallengeRecord(aufgabe.Token)
 		if err != nil {
@@ -286,16 +286,16 @@ func (n *httpsName) hole(ctx context.Context) error {
 		}
 		n.warteAufTXT(ctx, wert)
 		if _, err := c.Accept(ctx, aufgabe); err != nil {
-			return fmt.Errorf("Nachweis: %w", err)
+			return fmt.Errorf(t("Nachweis: %w"), err)
 		}
 		_, err = c.WaitAuthorization(ctx, z.URI)
 		_ = n.duckdns(url.Values{"txt": {"entfernt"}, "clear": {"true"}})
 		if err != nil {
-			return fmt.Errorf("Nachweis abgelehnt: %w", err)
+			return fmt.Errorf(t("Nachweis abgelehnt: %w"), err)
 		}
 	}
 	if auftrag, err = c.WaitOrder(ctx, auftragURL); err != nil {
-		return fmt.Errorf("Auftrag: %w", err)
+		return fmt.Errorf(t("Auftrag: %w"), err)
 	}
 	// RSA-Schlüssel: mit RSA-Zertifikaten (Kette bis „ISRG Root X1“) kommen auch ältere Geräte klar.
 	schluessel, err := rsa.GenerateKey(rand.Reader, 2048)
@@ -312,10 +312,10 @@ func (n *httpsName) hole(ctx context.Context) error {
 		// beim bekannten Auftrag nachfragen.
 		o, err2 := c.WaitOrder(ctx, auftragURL)
 		if err2 != nil || o.Status != acme.StatusValid || o.CertURL == "" {
-			return fmt.Errorf("Zertifikat ausstellen: %w", err)
+			return fmt.Errorf(t("Zertifikat ausstellen: %w"), err)
 		}
 		if kette, err2 = c.FetchCert(ctx, o.CertURL, true); err2 != nil {
-			return fmt.Errorf("Zertifikat abholen: %w", err2)
+			return fmt.Errorf(t("Zertifikat abholen: %w"), err2)
 		}
 		zurl = o.CertURL
 	}
@@ -443,7 +443,7 @@ func (n *httpsName) ladeZertifikat() (*tls.Certificate, time.Time, error) {
 		return nil, time.Time{}, err
 	}
 	if blatt.VerifyHostname(n.name) != nil {
-		return nil, time.Time{}, errors.New("Zertifikat gehört zu einem anderen Namen")
+		return nil, time.Time{}, errors.New(t("Zertifikat gehört zu einem anderen Namen"))
 	}
 	z.Leaf = blatt
 	return &z, blatt.NotAfter, nil

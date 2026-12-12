@@ -3,6 +3,8 @@ package de.ps5bruecke;
 import android.Manifest;
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.app.StatusBarManager;
+import android.content.ComponentName;
 import android.content.ClipData;
 import android.content.ActivityNotFoundException;
 import android.content.ClipboardManager;
@@ -14,6 +16,9 @@ import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.graphics.drawable.Icon;
 import android.provider.Settings;
 import android.text.InputType;
 import android.text.SpannableString;
@@ -60,6 +65,17 @@ public final class MainActivity extends Activity implements Protokoll.Beobachter
     private volatile boolean sucheLaeuft = false;
     /** Update, das nach der Erlaubnis „Aus dieser Quelle zulassen“ starten soll. */
     private Versionen.Freigabe wartendesUpdate = null;
+    private Button kachelKnopf;
+    private final Handler takt = new Handler(Looper.getMainLooper());
+    /** Solange die App sichtbar ist und die Brücke steht: Serverstatus jede Minute auffrischen. */
+    private final Runnable statusRunde = new Runnable() {
+        @Override
+        public void run() {
+            ServerStatus.abfragen(MainActivity.this);
+            takt.postDelayed(this, 60_000);
+        }
+    };
+    private static final String KEY_KACHEL_DA = "kachel_da";
 
     @Override
     protected void onCreate(Bundle zustand) {
@@ -74,6 +90,13 @@ public final class MainActivity extends Activity implements Protokoll.Beobachter
         ausfuehrlich = findViewById(R.id.ausfuehrlich);
         ausfuehrlich.setChecked(Https.ausfuehrlich(this));
         ausfuehrlich.setOnCheckedChangeListener((k, an) -> Https.setzeAusfuehrlich(this, an));
+        CheckBox autoBeenden = findViewById(R.id.auto_beenden);
+        autoBeenden.setChecked(BrueckenService.autoBeenden(this));
+        autoBeenden.setOnCheckedChangeListener((k, an) -> BrueckenService.setzeAutoBeenden(this, an));
+        kachelKnopf = findViewById(R.id.kachel);
+        kachelKnopf.setOnClickListener(v -> kachelAnbieten());
+        kachelKnopf.setVisibility(Build.VERSION.SDK_INT >= 33 && !einstellungen.getBoolean(KEY_KACHEL_DA, false)
+                ? View.VISIBLE : View.GONE);
         knopf = findViewById(R.id.knopf);
         statusText = findViewById(R.id.status);
         protokollText = findViewById(R.id.protokoll);
@@ -88,6 +111,34 @@ public final class MainActivity extends Activity implements Protokoll.Beobachter
         kopieren.setOnClickListener(v -> protokollKopieren());
         installationsErgebnis(getIntent());
         updateHinweisGeoeffnet(getIntent());
+        startVonKachel(getIntent());
+    }
+
+    /** Schnellschalter konnte die Brücke nicht selbst starten und hat die App geöffnet. */
+    private void startVonKachel(Intent absicht) {
+        if (absicht != null && BrueckenKachel.AKTION_START_VON_KACHEL.equals(absicht.getAction())) {
+            absicht.setAction(null);
+            if (!laeuft()) {
+                umschalten();
+            }
+        }
+    }
+
+    /** Ab Android 13: Android fragt, ob der Schnellschalter in die Schnelleinstellungen soll. */
+    private void kachelAnbieten() {
+        if (Build.VERSION.SDK_INT < 33) {
+            return;
+        }
+        StatusBarManager leiste = getSystemService(StatusBarManager.class);
+        leiste.requestAddTileService(new ComponentName(this, BrueckenKachel.class),
+                getString(R.string.kachel_name), Icon.createWithResource(this, R.drawable.ic_stat_bruecke),
+                getMainExecutor(), ergebnis -> {
+                    if (ergebnis == StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ADDED
+                            || ergebnis == StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ALREADY_ADDED) {
+                        einstellungen.edit().putBoolean(KEY_KACHEL_DA, true).apply();
+                        kachelKnopf.setVisibility(View.GONE);
+                    }
+                });
     }
 
     @Override
@@ -96,6 +147,7 @@ public final class MainActivity extends Activity implements Protokoll.Beobachter
         setIntent(absicht);
         installationsErgebnis(absicht);
         updateHinweisGeoeffnet(absicht);
+        startVonKachel(absicht);
     }
 
     /** Benachrichtigung „BlockBridge x ist da“ angetippt: Update gleich anbieten. */
@@ -123,6 +175,7 @@ public final class MainActivity extends Activity implements Protokoll.Beobachter
         Protokoll.setzeBeobachter(this);
         angezeigteListe = null;
         aktualisiere();
+        takt.post(statusRunde);
         if (Aktualisierung.faellig(this)) {
             nachUpdatesSuchen(true);
         }
@@ -130,6 +183,7 @@ public final class MainActivity extends Activity implements Protokoll.Beobachter
 
     @Override
     protected void onStop() {
+        takt.removeCallbacks(statusRunde);
         Protokoll.entferneBeobachter(this);
         super.onStop();
     }
@@ -225,7 +279,7 @@ public final class MainActivity extends Activity implements Protokoll.Beobachter
         texte.setOrientation(LinearLayout.VERTICAL);
         texte.setPadding(dp(4), dp(6), dp(4), dp(6));
         TextView titel = new TextView(this);
-        String servername = Favoriten.SERVERNAME.get(e.adresse);
+        String servername = Favoriten.servername(this, e.adresse);
         titel.setText(!e.name.isEmpty() ? e.name : (servername != null ? servername : e.adresse));
         titel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
         titel.setTextColor(farbe(android.R.attr.textColorPrimary));
@@ -414,8 +468,7 @@ public final class MainActivity extends Activity implements Protokoll.Beobachter
                                 Uri.parse("package:" + getPackageName())));
                     } catch (ActivityNotFoundException fehlt) {
                         wartendesUpdate = null;
-                        updateFehler("Die Einstellung „Unbekannte Apps installieren“ ließ sich nicht öffnen. "
-                                + "Bitte unter Einstellungen → Apps → BlockBridge erlauben.");
+                        updateFehler(getString(R.string.u_einstellung_fehlt));
                     }
                 })
                 .setNegativeButton(R.string.abbrechen, null)
@@ -503,7 +556,7 @@ public final class MainActivity extends Activity implements Protokoll.Beobachter
                 try {
                     startActivity(bestaetigen);
                 } catch (ActivityNotFoundException | SecurityException fehler) {
-                    updateFehler("Android konnte die Rückfrage zur Installation nicht anzeigen.");
+                    updateFehler(getString(R.string.u_rueckfrage_fehlt));
                 }
             }
             return;
@@ -535,7 +588,7 @@ public final class MainActivity extends Activity implements Protokoll.Beobachter
                 sb.append(z).append('\n');
             }
         } catch (java.io.IOException e) {
-            sb.append("Lizenztexte nicht gefunden.");
+            sb.append(getString(R.string.lizenzen_fehlen));
         }
         TextView t = new TextView(this);
         t.setText(sb);
@@ -685,6 +738,7 @@ public final class MainActivity extends Activity implements Protokoll.Beobachter
             d.dismiss();
             angezeigteListe = null;
             aktualisiere();
+            ServerStatus.abfragen(this);
         }));
         d.show();
     }
@@ -746,7 +800,7 @@ public final class MainActivity extends Activity implements Protokoll.Beobachter
         try {
             startService(new Intent(this, BrueckenService.class).setAction(BrueckenService.AKTION_START));
         } catch (RuntimeException fehler) {
-            Protokoll.melde("Fehler: BlockBridge ließ sich nicht starten (" + fehler.getClass().getSimpleName() + ").");
+            Protokoll.melde(getString(R.string.m_start_fehler, fehler.getClass().getSimpleName()));
         }
     }
 

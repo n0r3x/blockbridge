@@ -38,6 +38,8 @@ public final class BrueckenService extends Service {
 
     static final String AKTION_START = "de.ps5bruecke.START";
     static final String AKTION_STOPP = "de.ps5bruecke.STOPP";
+    /** Extra: per startForegroundService gestartet (Schnellschalter) – sofort in den Vordergrund. */
+    static final String EXTRA_VORDERGRUND = "vordergrund";
 
     static final int GESTOPPT = 0;
     static final int STARTET = 1;
@@ -70,19 +72,27 @@ public final class BrueckenService extends Service {
             beende();
             return START_NOT_STICKY;
         }
+        boolean vordergrundPflicht = intent.getBooleanExtra(EXTRA_VORDERGRUND, false);
         if (zustand != GESTOPPT) {
+            if (vordergrundPflicht) {
+                imVordergrundHalten(laufendeAdresse);
+            }
             return START_NOT_STICKY; // läuft schon
         }
 
         final List<Favoriten.Eintrag> aktive = Favoriten.aktive(this);
         if (aktive.isEmpty()) {
-            Protokoll.melde("Kein Server angehakt. Hake mindestens einen Server an.");
+            Protokoll.melde(T.s(R.string.m_kein_server_angehakt));
+            if (vordergrundPflicht) {
+                imVordergrundHalten(""); // Android verlangt das nach startForegroundService
+            }
             beende();
             return START_NOT_STICKY;
         }
 
         zustand = STARTET;
-        laufendeAdresse = aktive.size() == 1 ? aktive.get(0).adresse : aktive.size() + " Server";
+        BrueckenKachel.auffrischen(this);
+        laufendeAdresse = aktive.size() == 1 ? aktive.get(0).adresse : T.s(R.string.server_anzahl, aktive.size());
         imVordergrundHalten(laufendeAdresse);
         sperrenHolen();
         Favoriten.ZUSTAND.clear();
@@ -103,12 +113,13 @@ public final class BrueckenService extends Service {
     private void starteKern(Object lauf, List<Favoriten.Eintrag> aktive) {
         File kern = new File(getApplicationInfo().nativeLibraryDir, "libblockbridge.so");
         if (!kern.exists()) {
-            fehlerBeimStart(lauf, "Fehler: Der BlockBridge-Kern fehlt f\u00fcr diesen Handytyp ("
-                    + String.join(", ", Build.SUPPORTED_ABIS) + ").");
+            fehlerBeimStart(lauf, T.s(R.string.m_kern_fehlt, String.join(", ", Build.SUPPORTED_ABIS)));
             return;
         }
         List<String> befehl = new ArrayList<>();
         befehl.add(kern.getAbsolutePath());
+        befehl.add("-sprache");
+        befehl.add(T.s(R.string.kern_sprache));
         List<String> wlan = Bruecke.lokaleAdressen();
         if (!wlan.isEmpty()) {
             // Die App kennt die echte WLAN-Adresse; der Kern würde bei aktivem VPN sonst dessen Adresse nehmen.
@@ -139,7 +150,7 @@ public final class BrueckenService extends Service {
             }
             p = pb.start();
         } catch (IOException fehler) {
-            fehlerBeimStart(lauf, "Fehler: Der BlockBridge-Kern l\u00e4sst sich nicht starten (" + fehler.getMessage() + ").");
+            fehlerBeimStart(lauf, T.s(R.string.m_kern_startfehler, fehler.getMessage()));
             return;
         }
         synchronized (this) {
@@ -167,16 +178,16 @@ public final class BrueckenService extends Service {
                 return;
             }
             zustand = LAEUFT;
+            BrueckenKachel.auffrischen(this);
             Protokoll.anstossen();
             List<String> eigene = Bruecke.lokaleAdressen();
             Protokoll.melde(eigene.isEmpty()
-                    ? "Achtung: Kein WLAN gefunden. Handy und Konsole m\u00fcssen im selben Netzwerk sein."
-                    : "Dieses Ger\u00e4t im Netzwerk: " + String.join(", ", eigene));
-            Protokoll.melde("Auf der Konsole: Minecraft \u2192 Spielen \u2192 Welten. Dort erscheinen deine Server.");
+                    ? T.s(R.string.m_kein_wlan)
+                    : T.s(R.string.m_eigene_adressen, String.join(", ", eigene)));
+            Protokoll.melde(T.s(R.string.m_auf_konsole));
             haupt.postDelayed(() -> {
                 if (aktuellerLauf == lauf && !sucheGesehen) {
-                    Protokoll.melde("Noch keine Suche der Konsole angekommen. Ist auf der Konsole Spielen \u2192 Welten "
-                            + "ge\u00f6ffnet? Sind beide im selben WLAN?");
+                    Protokoll.melde(T.s(R.string.m_keine_suche));
                 }
             }, 45_000);
         });
@@ -198,7 +209,7 @@ public final class BrueckenService extends Service {
         final int c = code;
         haupt.post(() -> {
             if (aktuellerLauf == lauf) {
-                Protokoll.melde("Der BlockBridge-Kern hat sich beendet (Code " + c + ").");
+                Protokoll.melde(T.s(R.string.m_kern_beendet, c));
                 beende();
             }
         });
@@ -207,22 +218,8 @@ public final class BrueckenService extends Service {
     /** Eine Zeile vom Kern: Meldung f\u00fcrs Protokoll oder Zustand f\u00fcr die Liste. */
     private void kernZeile(String z, List<Favoriten.Eintrag> aktive) {
         if (z.startsWith("#S ")) {
-            // "#S <nr> ok <spieler> <max> <version> <name>" oder "#S <nr> aus <grund>"
-            String[] t = z.split(" ", 7);
-            try {
-                Favoriten.Eintrag e = aktive.get(Integer.parseInt(t[1]));
-                if ("ok".equals(t[2]) && t.length >= 6) {
-                    Favoriten.ZUSTAND.put(e.adresse, t[3] + "/" + t[4] + " Spieler \u00b7 " + t[5]);
-                    if (t.length == 7 && !t[6].trim().isEmpty()) {
-                        Favoriten.SERVERNAME.put(e.adresse, t[6].trim());
-                    }
-                } else {
-                    Favoriten.ZUSTAND.put(e.adresse, "nicht erreichbar");
-                }
-                Protokoll.anstossen();
-            } catch (RuntimeException ungueltig) {
-                // Zeile ignorieren
-            }
+            Favoriten.statusZeile(this, z, aktive);
+            Protokoll.anstossen();
             return;
         }
         if (z.startsWith("#H ")) {
@@ -232,6 +229,11 @@ public final class BrueckenService extends Service {
         }
         if (z.startsWith("#P ")) {
             sucheGesehen = true;
+            konsoleSucht();
+            return;
+        }
+        if (z.startsWith("#T ") && (z.endsWith(" spaet") || z.endsWith(" frueh"))) {
+            wechselGeklappt();
             return;
         }
         if (z.startsWith("#U ")) {
@@ -240,9 +242,6 @@ public final class BrueckenService extends Service {
         }
         if (z.startsWith("#")) {
             return;
-        }
-        if (z.startsWith("Konsole sucht")) {
-            sucheGesehen = true;
         }
         Protokoll.melde(z);
     }
@@ -270,6 +269,8 @@ public final class BrueckenService extends Service {
     private void aufraeumen() {
         aktuellerLauf = null;
         sucheGesehen = false;
+        haupt.removeCallbacks(autoStopp);
+        autoGeplant = false;
         final Process p;
         synchronized (this) {
             p = prozess;
@@ -297,15 +298,58 @@ public final class BrueckenService extends Service {
         sperrenFreigeben();
         boolean lief = zustand == LAEUFT;
         zustand = GESTOPPT;
+        BrueckenKachel.auffrischen(this);
         try {
             stopForeground(STOP_FOREGROUND_REMOVE);
         } catch (RuntimeException egal) {
             // war nicht im Vordergrund
         }
         if (lief) {
-            Protokoll.melde("BlockBridge gestoppt.");
+            Protokoll.melde(T.s(R.string.m_gestoppt));
         } else {
             Protokoll.anstossen();
+        }
+    }
+
+    // ------------------------------------------------------------ Automatisch beenden
+
+    private static final String KEY_AUTO_BEENDEN = "auto_beenden";
+    private static final long AUTO_STOPP_MS = 5L * 60 * 1000;
+    private volatile boolean autoGeplant;
+
+    static boolean autoBeenden(Context c) {
+        return c.getSharedPreferences("einstellungen", MODE_PRIVATE).getBoolean(KEY_AUTO_BEENDEN, true);
+    }
+
+    static void setzeAutoBeenden(Context c, boolean an) {
+        c.getSharedPreferences("einstellungen", MODE_PRIVATE).edit().putBoolean(KEY_AUTO_BEENDEN, an).apply();
+    }
+
+    private final Runnable autoStopp = () -> {
+        if (zustand == LAEUFT && autoBeenden(this)) {
+            Protokoll.melde(T.s(R.string.auto_gestoppt));
+            beende();
+        }
+    };
+
+    /** Eine Konsole wurde zum Server weitergeschickt: in 5 Minuten beenden (wenn eingeschaltet). */
+    private void wechselGeklappt() {
+        if (!autoBeenden(this)) {
+            return;
+        }
+        haupt.removeCallbacks(autoStopp);
+        haupt.postDelayed(autoStopp, AUTO_STOPP_MS);
+        if (!autoGeplant) {
+            autoGeplant = true;
+            Protokoll.melde(T.s(R.string.auto_geplant));
+        }
+    }
+
+    /** Eine Konsole sucht (noch) nach LAN-Spielen: das Beenden verschieben. */
+    private void konsoleSucht() {
+        if (autoGeplant) {
+            haupt.removeCallbacks(autoStopp);
+            haupt.postDelayed(autoStopp, AUTO_STOPP_MS);
         }
     }
 
@@ -325,20 +369,19 @@ public final class BrueckenService extends Service {
             return;
         }
         letzteSofortSuche = jetzt;
-        Protokoll.melde("Minecraft ist neuer als diese BlockBridge – suche nach einem Update …");
+        Protokoll.melde(T.s(R.string.m_update_suche_minecraft));
         final Context app = getApplicationContext();
         new Thread(() -> {
             try {
                 Versionen.Freigabe f = Aktualisierung.neuere(app);
                 if (f == null) {
-                    Protokoll.melde("Noch kein passendes Update da. Es kommt meist wenige Stunden nach dem "
-                            + "Minecraft-Update; bis dahin versucht BlockBridge es mit der jetzigen Version.");
+                    Protokoll.melde(T.s(R.string.m_update_noch_keins));
                 } else {
-                    Protokoll.melde("BlockBridge " + f.name + " ist da – Benachrichtigung oder Info → Updates antippen.");
+                    Protokoll.melde(T.s(R.string.m_update_da, f.name));
                     updateHinweis(app, f);
                 }
             } catch (java.io.IOException fehler) {
-                Protokoll.melde("Update-Suche: " + fehler.getMessage());
+                Protokoll.melde(T.s(R.string.m_update_suche_fehler, fehler.getMessage()));
             }
         }, "update-minecraft").start();
     }
@@ -401,8 +444,7 @@ public final class BrueckenService extends Service {
                 startForeground(HINWEIS_ID, hinweis);
             }
         } catch (RuntimeException fehler) {
-            Protokoll.melde("Hinweis: Android erlaubt gerade keinen Dauerbetrieb im Hintergrund ("
-                    + fehler.getClass().getSimpleName() + "). Lass die App geöffnet.");
+            Protokoll.melde(T.s(R.string.m_kein_dauerbetrieb, fehler.getClass().getSimpleName()));
         }
     }
 
@@ -418,8 +460,7 @@ public final class BrueckenService extends Service {
             wlanSperre.setReferenceCounted(false);
             wlanSperre.acquire();
         } catch (RuntimeException fehler) {
-            Protokoll.melde("Hinweis: WLAN-Sperre nicht bekommen (" + fehler.getClass().getSimpleName()
-                    + "). Die Suche der Konsole kommt dann vielleicht nicht an.");
+            Protokoll.melde(T.s(R.string.m_keine_wlan_sperre, fehler.getClass().getSimpleName()));
         }
         try {
             PowerManager strom = (PowerManager) getSystemService(Context.POWER_SERVICE);

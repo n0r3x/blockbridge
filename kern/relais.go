@@ -62,17 +62,17 @@ func (r *relais) ServeHTTP(w http.ResponseWriter, req *http.Request) {
 	pfad := req.URL.Path
 	switch {
 	case req.Method == http.MethodGet && pfad == "/v1/join":
-		detail(fmt.Sprintf("Relais: Konsole %s fragt die Serverinfo ab.", von))
+		detail(tf("Relais: Konsole %s fragt die Serverinfo ab.", von))
 		r.weiter(w, req, nil, func(status int, body []byte) {
 			if status/100 != 2 {
-				melde(fmt.Sprintf("Relais: Server antwortet auf die Serverinfo mit Status %d (%s).", status, kurzText(string(body), 160)))
+				melde(tf("Relais: Server antwortet auf die Serverinfo mit Status %d (%s).", status, kurzText(string(body), 160)))
 				return
 			}
-			detail(fmt.Sprintf("Relais: Server antwortet mit Status %d (%s).", status, kurzText(string(body), 160)))
+			detail(tf("Relais: Server antwortet mit Status %d (%s).", status, kurzText(string(body), 160)))
 		})
 	case req.Method == http.MethodPost && strings.HasPrefix(pfad, "/v1/join/"):
 		body, _ := io.ReadAll(io.LimitReader(req.Body, 1<<16))
-		angebot := fmt.Sprintf("Relais: Verbindungsangebot der Konsole: %d Zeichen, Kennung: %s, Adressen: %s.",
+		angebot := tf("Relais: Verbindungsangebot der Konsole: %d Zeichen, Kennung: %s, Adressen: %s.",
 			len(body), kennungInfo(string(body)), kandidatenListe(string(body)))
 		detail(angebot)
 		r.weiter(w, req, body, func(status int, antwort []byte) {
@@ -80,15 +80,15 @@ func (r *relais) ServeHTTP(w http.ResponseWriter, req *http.Request) {
 				if !ausfuehrlich {
 					melde(angebot)
 				}
-				melde(fmt.Sprintf("Relais: Server LEHNT AB – Status %d: %s", status, kurzText(string(antwort), 200)))
+				melde(tf("Relais: Server LEHNT AB – Status %d: %s", status, kurzText(string(antwort), 200)))
 				return
 			}
-			detail(fmt.Sprintf("Relais: Antwort des Servers: Status %d, %d Zeichen, Kennung: %s, Adressen: %s.",
+			detail(tf("Relais: Antwort des Servers: Status %d, %d Zeichen, Kennung: %s, Adressen: %s.",
 				status, len(antwort), kennungInfo(string(antwort)), kandidatenListe(string(antwort))))
-			melde("✓ Der Server hat die Konsole angenommen. Viel Spaß!")
+			melde(t("✓ Der Server hat die Konsole angenommen. Viel Spaß!"))
 		})
 	default:
-		detail(fmt.Sprintf("Relais: unerwartete Anfrage %s %s von %s.", req.Method, pfad, von))
+		detail(tf("Relais: unerwartete Anfrage %s %s von %s.", req.Method, pfad, von))
 		http.NotFound(w, req)
 	}
 }
@@ -130,7 +130,7 @@ func (r *relais) weiter(w http.ResponseWriter, req *http.Request, body []byte, f
 		fertig(res.StatusCode, antwort)
 		return
 	}
-	melde(fmt.Sprintf("Relais: Server nicht erreichbar (%s).", kurz(letzterFehler)))
+	melde(tf("Relais: Server nicht erreichbar (%s).", kurz(letzterFehler)))
 	http.Error(w, "server unreachable", http.StatusBadGateway)
 }
 
@@ -145,12 +145,12 @@ func kennungInfo(sdp string) string {
 		}
 	}
 	if wert == "" {
-		return "keine"
+		return t("keine")
 	}
 	roh, err := base64.StdEncoding.DecodeString(wert)
 	if err != nil {
 		if roh, err = base64.RawStdEncoding.DecodeString(wert); err != nil {
-			return "ja (nicht lesbar)"
+			return t("ja (nicht lesbar)")
 		}
 	}
 	var umschlag struct {
@@ -160,7 +160,7 @@ func kennungInfo(sdp string) string {
 		Assertion string `json:"assertion"`
 	}
 	if json.Unmarshal(roh, &umschlag) != nil {
-		return "ja (nicht lesbar)"
+		return t("ja (nicht lesbar)")
 	}
 	var a struct {
 		Token string `json:"token"`
@@ -204,7 +204,7 @@ func kandidatenListe(sdp string) string {
 		}
 	}
 	if len(l) == 0 {
-		return "keine"
+		return t("keine")
 	}
 	return strings.Join(l, ", ")
 }
@@ -227,7 +227,7 @@ func neuerTLSErkenner(ln net.Listener) *tlsErkenner {
 	t.tlsConf = &tls.Config{
 		NextProtos: []string{"http/1.1"},
 		GetCertificate: func(hello *tls.ClientHelloInfo) (*tls.Certificate, error) {
-			detail(fmt.Sprintf("Relais: HTTPS-Anfrage der Konsole: Name %q, TLS bis %s, ALPN %v, %d Verfahren.",
+			detail(tf("Relais: HTTPS-Anfrage der Konsole: Name %q, TLS bis %s, ALPN %v, %d Verfahren.",
 				hello.ServerName, tlsVersion(hoechste(hello.SupportedVersions)), hello.SupportedProtos, len(hello.CipherSuites)))
 			if z := httpsNamen.zertifikat(); z != nil {
 				return z, nil
@@ -291,15 +291,15 @@ func (t *tlsErkenner) pruefe(c net.Conn) {
 	tc := tls.Server(g, t.tlsConf)
 	if err := tc.Handshake(); err != nil {
 		if httpsNamen.zertifikat() != nil {
-			melde("Relais: HTTPS-Aufbau gescheitert, obwohl das Let's-Encrypt-Zertifikat bereitlag (" + kurzText(err.Error(), 120) + ").")
+			melde(tf("Relais: HTTPS-Aufbau gescheitert, obwohl das Let's-Encrypt-Zertifikat bereitlag (%s).", kurzText(err.Error(), 120)))
 		} else {
-			melde("Relais: HTTPS-Aufbau gescheitert – die Konsole nimmt nur Zertifikate für einen echten Namen an (" + kurzText(err.Error(), 120) + "). DuckDNS einrichten.")
+			melde(tf("Relais: HTTPS-Aufbau gescheitert – die Konsole nimmt nur Zertifikate für einen echten Namen an (%s). DuckDNS einrichten.", kurzText(err.Error(), 120)))
 		}
 		_ = c.Close()
 		return
 	}
 	st := tc.ConnectionState()
-	detail(fmt.Sprintf("Relais: HTTPS-Verbindung steht (%s, ALPN %q) – die Konsole hat das Zertifikat angenommen.",
+	detail(tf("Relais: HTTPS-Verbindung steht (%s, ALPN %q) – die Konsole hat das Zertifikat angenommen.",
 		tlsVersion(st.Version), st.NegotiatedProtocol))
 	_ = c.SetDeadline(time.Time{})
 	t.bereit <- tc

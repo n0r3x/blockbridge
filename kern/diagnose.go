@@ -58,7 +58,7 @@ func (d *diagnose) neuesAngebot(sdp string) {
 		}
 	}
 	d.mu.Unlock()
-	detail("Die Konsole möchte beitreten. Baue die Verbindung zur Konsole auf …")
+	detail(t("Die Konsole möchte beitreten. Baue die Verbindung zur Konsole auf …"))
 	go func() {
 		time.Sleep(30 * time.Second)
 		d.abschluss(runde, "")
@@ -116,7 +116,7 @@ func (d *diagnose) erfolg() {
 	d.gemeldet = true
 	dauer := time.Since(d.start)
 	d.mu.Unlock()
-	detail(fmt.Sprintf("Verbindung zur Konsole steht (nach %.1f s).", dauer.Seconds()))
+	detail(tf("Verbindung zur Konsole steht (nach %.1f s).", dauer.Seconds()))
 }
 
 // abschluss schreibt die Zusammenfassung, einmal je Beitrittsversuch. runde 0 = aktuelle.
@@ -128,44 +128,44 @@ func (d *diagnose) abschluss(runde int, anlass string) {
 	}
 	d.gemeldet = true
 	var b strings.Builder
-	fmt.Fprintf(&b, "Diagnose%s:\n", anlass)
+	fmt.Fprintf(&b, t("Diagnose%s:\n"), anlass)
 	art := fmt.Sprintf("%d Zeichen, %s Serverkennung", d.antwortLen, map[bool]string{true: "mit", false: "ohne"}[d.mitKennung])
 	switch d.antwort {
 	case 1:
-		fmt.Fprintf(&b, "• Konsole hat die Verbindungsantwort erhalten (%s).\n", art)
+		fmt.Fprintf(&b, t("• Konsole hat die Verbindungsantwort erhalten (%s).\n"), art)
 	case -1:
-		fmt.Fprintf(&b, "• Konsole hat die Verbindungsantwort NICHT bestätigt (%s).\n", art)
+		fmt.Fprintf(&b, t("• Konsole hat die Verbindungsantwort NICHT bestätigt (%s).\n"), art)
 	case 2:
-		fmt.Fprintf(&b, "• Verbindungsantwort gesendet (%s, ältere Konsole ohne Bestätigung).\n", art)
+		fmt.Fprintf(&b, t("• Verbindungsantwort gesendet (%s, ältere Konsole ohne Bestätigung).\n"), art)
 	default:
-		b.WriteString("• Verbindungsantwort noch nicht gesendet.\n")
+		b.WriteString(t("• Verbindungsantwort noch nicht gesendet.\n"))
 	}
 	if d.gesendetN > 0 {
-		fmt.Fprintf(&b, "• Nachrichten an die Konsole: %d gesendet, %d bestätigt\n", d.gesendetN, d.bestaetN)
+		fmt.Fprintf(&b, t("• Nachrichten an die Konsole: %d gesendet, %d bestätigt\n"), d.gesendetN, d.bestaetN)
 	}
-	fmt.Fprintf(&b, "• Konsolen-Adressen: %s\n", liste(d.ps5))
-	fmt.Fprintf(&b, "• Handy-Adressen: %s\n", liste(d.eigene))
-	fmt.Fprintf(&b, "• Prüfpakete: %d an die Konsole, %d Antworten, %d Anfragen von der Konsole", d.pingsRaus, d.antworten, d.anfragen)
+	fmt.Fprintf(&b, t("• Konsolen-Adressen: %s\n"), liste(d.ps5))
+	fmt.Fprintf(&b, t("• Handy-Adressen: %s\n"), liste(d.eigene))
+	fmt.Fprintf(&b, t("• Prüfpakete: %d an die Konsole, %d Antworten, %d Anfragen von der Konsole"), d.pingsRaus, d.antworten, d.anfragen)
 	if d.verworfen > 0 {
-		fmt.Fprintf(&b, ", %d verworfen (%s)", d.verworfen, d.verwGrund)
+		fmt.Fprintf(&b, t(", %d verworfen (%s)"), d.verworfen, d.verwGrund)
 	}
 	if len(d.zustaende) > 0 {
-		fmt.Fprintf(&b, "\n• Verlauf: %s", strings.Join(d.zustaende, " → "))
+		fmt.Fprintf(&b, t("\n• Verlauf: %s"), strings.Join(d.zustaende, " → "))
 	}
 	if d.fehlerPS5 != "" {
-		fmt.Fprintf(&b, "\n• Konsole meldet Fehler %s", d.fehlerPS5)
+		fmt.Fprintf(&b, t("\n• Konsole meldet Fehler %s"), d.fehlerPS5)
 	}
 	if d.fehlerEig != "" {
-		fmt.Fprintf(&b, "\n• BlockBridge meldet der Konsole Fehler %s", d.fehlerEig)
+		fmt.Fprintf(&b, t("\n• BlockBridge meldet der Konsole Fehler %s"), d.fehlerEig)
 	}
-	fmt.Fprintf(&b, "\n• Angebot der Konsole: %d Zeichen", d.angebotLen)
+	fmt.Fprintf(&b, t("\n• Angebot der Konsole: %d Zeichen"), d.angebotLen)
 	d.mu.Unlock()
 	melde(b.String())
 }
 
 func liste(l []string) string {
 	if len(l) == 0 {
-		return "keine"
+		return t("keine")
 	}
 	return strings.Join(l, ", ")
 }
@@ -186,12 +186,12 @@ func kandidatKurz(s string) string {
 		adr = "Name"
 	case ip.To4() == nil:
 		if ip.IsLinkLocalUnicast() {
-			adr = "IPv6-lokal"
+			adr = t("IPv6-lokal")
 		} else {
 			adr = "IPv6"
 		}
 	case !ip.IsPrivate() && !ip.IsLoopback() && !ip.IsLinkLocalUnicast():
-		adr = "öffentlich"
+		adr = t("öffentlich")
 	}
 	return fmt.Sprintf("%s:%s %s %s", adr, port, proto, typ)
 }

@@ -109,7 +109,7 @@ func (h *lanHub) verarbeite(daten []byte, addr *net.UDPAddr) {
 	pk, absender, err := discovery.Unmarshal(daten)
 	if err != nil {
 		if h.selten("unbekannt " + addr.IP.String()) {
-			detail(fmt.Sprintf("Unbekanntes Paket auf Port 7551 von %s (%d Bytes).", addr.IP, len(daten)))
+			detail(tf("Unbekanntes Paket auf Port 7551 von %s (%d Bytes).", addr.IP, len(daten)))
 		}
 		return
 	}
@@ -148,9 +148,9 @@ func (h *lanHub) verarbeite(daten []byte, addr *net.UDPAddr) {
 		}
 		h.melde("#P " + addr.IP.String()) // für die App: Die Konsole sucht
 		if h.erstmals("anfrage " + addr.IP.String()) {
-			h.melde(fmt.Sprintf("Konsole sucht nach LAN-Spielen (%s) – deine Server stehen in ihrer Welten-Liste.", addr.IP))
+			h.melde(tf("Konsole sucht nach LAN-Spielen (%s) – deine Server stehen in ihrer Welten-Liste.", addr.IP))
 		} else if h.selten("anfrage " + addr.IP.String()) {
-			detail(fmt.Sprintf("Konsole sucht nach LAN-Spielen: %s. Einträge gesendet.", addr.IP))
+			detail(tf("Konsole sucht nach LAN-Spielen: %s. Einträge gesendet.", addr.IP))
 		}
 	case *discovery.MessagePacket:
 		h.nachricht(p, absender)
@@ -231,7 +231,7 @@ func (h *lanHub) sende(e *lanEintrag, an uint64, text string) error {
 	}
 	h.mu.Unlock()
 	if addr == nil {
-		return fmt.Errorf("Konsole %d unbekannt", an)
+		return fmt.Errorf(t("Konsole %d unbekannt"), an)
 	}
 	msg := discovery.MessagePacket{RecipientID: an, Data: text}
 	istAntwort := strings.HasPrefix(text, nethernet.SignalTypeAnswer+" ")
@@ -284,7 +284,7 @@ func (h *lanHub) sende(e *lanEintrag, an uint64, text string) error {
 
 func (h *lanHub) schreibe(b []byte, addr *net.UDPAddr) {
 	if _, err := h.conn.WriteToUDP(b, addr); err != nil && h.ctx.Err() == nil && h.selten("sendefehler") {
-		h.melde("Paket an die Konsole ließ sich nicht senden: " + err.Error())
+		h.melde(t("Paket an die Konsole ließ sich nicht senden: ") + err.Error())
 	}
 }
 
@@ -350,7 +350,7 @@ func (e *lanEintrag) setzeAnzeige(d *discovery.ServerData) {
 func (e *lanEintrag) Signal(_ context.Context, s *nethernet.Signal) error {
 	an, err := strconv.ParseUint(s.NetworkID, 10, 64)
 	if err != nil {
-		return fmt.Errorf("Netzwerk-ID: %w", err)
+		return fmt.Errorf(t("Netzwerk-ID: %w"), err)
 	}
 	switch s.Type {
 	case nethernet.SignalTypeCandidate:
@@ -434,7 +434,7 @@ func zufall64() uint64 {
 	var b [8]byte
 	for {
 		if _, err := rand.Read(b[:]); err != nil {
-			panic(errors.New("kein Zufall verfügbar"))
+			panic(errors.New(t("kein Zufall verfügbar")))
 		}
 		if v := binary.LittleEndian.Uint64(b[:]); v != 0 {
 			return v
@@ -484,7 +484,7 @@ func fehlerText(code string) string {
 		"15": "Zeitüberschreitung beim Annehmen", "16": "Verbindung ignoriert", "37": "Anmeldung fehlt",
 	}
 	if n, ok := namen[code]; ok {
-		return code + " (" + n + ")"
+		return code + " (" + t(n) + ")"
 	}
 	return code
 }

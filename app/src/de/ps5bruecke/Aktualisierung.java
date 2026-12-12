@@ -106,26 +106,26 @@ final class Aktualisierung {
         try {
             int code = v.getResponseCode();
             if (code == 404) {
-                throw new IOException("Auf GitHub ist noch keine Version veröffentlicht.");
+                throw new IOException(T.s(R.string.u_keine_version));
             }
             if (code == 403 || code == 429) {
-                throw new IOException("GitHub bremst gerade (zu viele Anfragen). Bitte später noch einmal versuchen.");
+                throw new IOException(T.s(R.string.u_bremst));
             }
             if (code != 200) {
-                throw new IOException("GitHub antwortet mit Code " + code + ".");
+                throw new IOException(T.s(R.string.u_code, code));
             }
             Versionen.Freigabe f;
             try {
                 f = Versionen.auswerten(lesen(v.getInputStream(), 2 * 1024 * 1024));
             } catch (org.json.JSONException kaputt) {
-                throw new IOException("Die Antwort von GitHub ist unverständlich.");
+                throw new IOException(T.s(R.string.u_unverstaendlich));
             }
             merkeGesucht(c);
             if (Versionen.vergleiche(f.name, installierteVersion(c)) <= 0) {
                 return null;
             }
             if (f.apkAdresse.isEmpty()) {
-                throw new IOException("Version " + f.name + " hat (noch) keine APK-Datei auf GitHub.");
+                throw new IOException(T.s(R.string.u_keine_apk, f.name));
             }
             return f;
         } finally {
@@ -141,7 +141,7 @@ final class Aktualisierung {
             while ((n = i.read(puffer)) > 0) {
                 b.write(puffer, 0, n);
                 if (b.size() > max) {
-                    throw new IOException("Die Antwort von GitHub ist zu groß.");
+                    throw new IOException(T.s(R.string.u_antwort_zu_gross));
                 }
             }
             return new String(b.toByteArray(), StandardCharsets.UTF_8);
@@ -160,11 +160,11 @@ final class Aktualisierung {
         try {
             int code = v.getResponseCode();
             if (code != 200) {
-                throw new IOException("Download gescheitert (Code " + code + ").");
+                throw new IOException(T.s(R.string.u_download_code, code));
             }
             long gesamt = v.getContentLengthLong() > 0 ? v.getContentLengthLong() : f.groesse;
             if (gesamt > HOECHSTENS) {
-                throw new IOException("Die Datei ist ungewöhnlich groß – abgebrochen.");
+                throw new IOException(T.s(R.string.u_zu_gross));
             }
             long geschrieben = 0;
             int zuletzt = -2;
@@ -173,12 +173,12 @@ final class Aktualisierung {
                 int n;
                 while ((n = in.read(puffer)) > 0) {
                     if (fs.abgebrochen()) {
-                        throw new IOException("Abgebrochen.");
+                        throw new IOException(T.s(R.string.u_abgebrochen));
                     }
                     out.write(puffer, 0, n);
                     geschrieben += n;
                     if (geschrieben > HOECHSTENS) {
-                        throw new IOException("Die Datei ist ungewöhnlich groß – abgebrochen.");
+                        throw new IOException(T.s(R.string.u_zu_gross));
                     }
                     int p = gesamt > 0 ? (int) (geschrieben * 100 / gesamt) : -1;
                     if (p != zuletzt) {
@@ -188,7 +188,7 @@ final class Aktualisierung {
                 }
             }
             if (f.groesse > 0 && geschrieben != f.groesse) {
-                throw new IOException("Der Download ist unvollständig. Bitte noch einmal versuchen.");
+                throw new IOException(T.s(R.string.u_unvollstaendig));
             }
             return ziel;
         } catch (IOException fehler) {
@@ -209,19 +209,19 @@ final class Aktualisierung {
         int art = Build.VERSION.SDK_INT >= 28 ? PackageManager.GET_SIGNING_CERTIFICATES : PackageManager.GET_SIGNATURES;
         PackageInfo neu = pm.getPackageArchiveInfo(apk.getPath(), art);
         if (neu == null) {
-            throw new IOException("Die geladene Datei ist keine gültige App.");
+            throw new IOException(T.s(R.string.u_keine_app));
         }
         if (!c.getPackageName().equals(neu.packageName)) {
-            throw new IOException("Die geladene Datei ist nicht BlockBridge.");
+            throw new IOException(T.s(R.string.u_nicht_blockbridge));
         }
         PackageInfo alt;
         try {
             alt = pm.getPackageInfo(c.getPackageName(), art);
         } catch (PackageManager.NameNotFoundException unmoeglich) {
-            throw new IOException("Installierte Version nicht gefunden.");
+            throw new IOException(T.s(R.string.u_installiert_fehlt));
         }
         if (versionsNummer(neu) <= versionsNummer(alt)) {
-            throw new IOException("Die geladene Datei ist nicht neuer als die installierte Version.");
+            throw new IOException(T.s(R.string.u_nicht_neuer));
         }
         Set<String> neueSchluessel = schluessel(neu);
         Set<String> alteSchluessel = schluessel(alt);
@@ -229,8 +229,7 @@ final class Aktualisierung {
         if (!neueSchluessel.isEmpty() && !alteSchluessel.isEmpty()) {
             neueSchluessel.retainAll(alteSchluessel);
             if (neueSchluessel.isEmpty()) {
-                throw new IOException("Die geladene Datei ist nicht mit dem BlockBridge-Schlüssel signiert. "
-                        + "Aus Sicherheitsgründen wird sie nicht installiert.");
+                throw new IOException(T.s(R.string.u_falscher_schluessel));
             }
         }
     }
@@ -302,7 +301,7 @@ final class Aktualisierung {
                 // Sitzung schon weg
             }
             throw fehler instanceof IOException ? (IOException) fehler
-                    : new IOException("Android hat die Installation abgelehnt (" + fehler.getMessage() + ").");
+                    : new IOException(T.s(R.string.u_abgelehnt, fehler.getMessage()));
         }
     }
 
@@ -313,19 +312,18 @@ final class Aktualisierung {
             case PackageInstaller.STATUS_PENDING_USER_ACTION:
                 return null;
             case PackageInstaller.STATUS_FAILURE_ABORTED:
-                return "Die Installation wurde abgebrochen.";
+                return T.s(R.string.i_abgebrochen);
             case PackageInstaller.STATUS_FAILURE_BLOCKED:
-                return "Android hat die Installation blockiert.";
+                return T.s(R.string.i_blockiert);
             case PackageInstaller.STATUS_FAILURE_CONFLICT:
             case PackageInstaller.STATUS_FAILURE_INCOMPATIBLE:
-                return "Die neue Version passt nicht zur installierten (anderer Schlüssel?). "
-                        + "Bitte die APK von GitHub von Hand installieren.";
+                return T.s(R.string.i_konflikt);
             case PackageInstaller.STATUS_FAILURE_STORAGE:
-                return "Zu wenig freier Speicher auf dem Handy.";
+                return T.s(R.string.i_speicher);
             case PackageInstaller.STATUS_FAILURE_INVALID:
-                return "Die geladene Datei ist beschädigt.";
+                return T.s(R.string.i_kaputt);
             default:
-                return "Die Installation ist gescheitert" + (meldung != null ? " (" + meldung + ")." : ".");
+                return meldung != null ? T.s(R.string.i_gescheitert_grund, meldung) : T.s(R.string.i_gescheitert);
         }
     }
 }

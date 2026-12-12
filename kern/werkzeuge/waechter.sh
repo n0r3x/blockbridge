@@ -231,10 +231,11 @@ git push origin HEAD > "$TMP/letzter.log" 2>&1 || fehler
 
 SCHRITT="Release veröffentlichen"
 cat > "$TMP/notizen.md" <<EOF
-Neu in $NEU_NAME:
-- Automatisch angepasst an Minecraft $NEU_VER.
+Neu in $NEU_NAME: automatisch angepasst an Minecraft $NEU_VER.
+New in $NEU_NAME: automatically adapted to Minecraft $NEU_VER.
 
-Diese Version hat der Minecraft-Wächter selbst gebaut und am PC mit einer Beispiel-Konsole getestet.
+Diese Version hat der Minecraft-Wächter selbst gebaut und mit einer Beispiel-Konsole getestet.
+Built by the Minecraft watcher and tested with a simulated console.
 
 KEIN OFFIZIELLES MINECRAFT-PRODUKT. NICHT VON MOJANG ODER MICROSOFT GENEHMIGT ODER MIT IHNEN VERBUNDEN.
 EOF

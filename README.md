@@ -27,13 +27,21 @@ BlockBridge nicht mehr gebraucht: Konsole und Server sind direkt verbunden.
 
 ## Einrichtung
 
-1. APK von der Release-Seite installieren.
+1. APK von der Release-Seite installieren. (Die App spricht Deutsch oder Englisch – je nach Handysprache.)
 2. In BlockBridge **„+ Server hinzufügen“**: Adresse und Port deines Servers eintragen.
 3. **„🔒 HTTPS für die Konsole“**: Auf duckdns.org anmelden, einen Namen anlegen („add domain“),
    dann Namen und *token* in BlockBridge eintragen.
 4. **Starten**. Beim ersten Mal holt BlockBridge ein Zertifikat (1–3 Minuten).
 5. Auf der Konsole: *Minecraft → Spielen → Welten*. Deinen Server antippen, kurz die Ladewelt
    abwarten – die Konsole wechselt zum Server.
+
+Praktisch im Alltag:
+
+- **Schnellschalter:** Kachel „BlockBridge“ in den Schnelleinstellungen (oben herunterwischen) –
+  ein Tipp startet oder stoppt die Brücke. Ab Android 13 fügt der Knopf in der App sie hinzu.
+- **Automatisch beenden:** Ist die Konsole auf dem Server, stoppt BlockBridge nach 5 Minuten von
+  selbst (Haken in der App, standardmäßig an).
+- Name, Version und Spielerzahl deiner Server stehen schon beim Öffnen der App da.
 
 ### Warum DuckDNS?
 
@@ -131,6 +139,13 @@ PlayStation or Xbox (tested on PS5; Nintendo Switch cannot join LAN worlds of ot
 transfers the console to the selected server. Since Minecraft 1.26.70, consoles only
 accept HTTPS signaling with a publicly trusted certificate after a transfer, so BlockBridge uses
 a free DuckDNS name pointing to the phone, obtains a Let's Encrypt certificate (DNS-01) and
-relays the console's join request to your server. The app checks GitHub releases for updates at
+relays the console's join request to your server. The app is available in English and German
+(it follows the phone language) and has a quick settings tile to start and stop the bridge.
+
+Setup in short: install the APK from the latest release, add your server (address:port), set up
+“HTTPS for the console” with a free DuckDNS name and token, tap Start, then on the console open
+Minecraft → Play → Worlds and tap your server.
+
+The app checks GitHub releases for updates at
 most every 6 hours and immediately when a console runs a newer Minecraft version (can be turned off) and only installs updates signed with the same key. Not an official Minecraft product; not
 approved by or associated with Mojang or Microsoft.
