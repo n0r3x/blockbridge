@@ -153,7 +153,7 @@ func main() {
 	if err != nil {
 		var adr *net.OpError
 		if errors.As(err, &adr) {
-			melde(fmt.Sprintf("Fehler: Port %d ist auf diesem Handy belegt. Läuft BedrockTogether oder Minecraft auf dem Handy? Bitte ganz beenden.", *port))
+			melde(fmt.Sprintf("Fehler: Port %d ist auf diesem Handy belegt. Eine andere App nutzt ihn gerade – bitte andere Spiele- und LAN-Apps ganz beenden und neu starten.", *port))
 		} else {
 			melde("Fehler beim Start: " + err.Error())
 		}
@@ -430,7 +430,7 @@ func weiterleiten(c *minecraft.Conn, f *favorit, frueh time.Duration) {
 		}
 	}
 
-	// Stufe 2: erst eine leere Welt starten, dann weiterschicken (wie BedrockConnect).
+	// Stufe 2: erst eine leere Welt starten, dann weiterschicken.
 	// StartGame kehrt zurück, sobald die Konsole „gespawnt“ ist (SetLocalPlayerAsInitialised).
 	if fruehMoeglich {
 		detail("Die Konsole reagiert erst nach dem Spielstart, versuche es so …")
