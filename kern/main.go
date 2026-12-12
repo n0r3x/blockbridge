@@ -341,6 +341,7 @@ func fragStatusAb(f *favorit) {
 				if s.Protocol > int(protocol.CurrentProtocol) {
 					melde(fmt.Sprintf("Hinweis: Der Server ist neuer (Protokoll %d) als BlockBridge (%d). BlockBridge versucht es trotzdem.",
 						s.Protocol, protocol.CurrentProtocol))
+					melde(fmt.Sprintf("#U %d", s.Protocol)) // App sucht sofort nach einem Update
 				}
 			}
 			melde(fmt.Sprintf("#S %d ok %d %d %s %s", f.nr, s.PlayerCount, s.MaxPlayerCount, s.Version, ohneFarben(s.ServerName)))
@@ -376,6 +377,9 @@ func weiterleiten(c *minecraft.Conn, f *favorit, frueh time.Duration) {
 	}
 	if id := c.Proto().ID(); id != protocol.CurrentProtocol {
 		melde(fmt.Sprintf("Hinweis: %s nutzt Protokoll %d, BlockBridge kennt %d. Versuche es trotzdem.", wer, id, protocol.CurrentProtocol))
+		if id > protocol.CurrentProtocol {
+			melde(fmt.Sprintf("#U %d", id)) // App sucht sofort nach einem Update
+		}
 	}
 	melde(fmt.Sprintf("%s tritt „%s“ bei …", wer, ohneFarben(f.anzeigeName())))
 

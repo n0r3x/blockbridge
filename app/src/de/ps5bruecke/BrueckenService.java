@@ -234,6 +234,10 @@ public final class BrueckenService extends Service {
             sucheGesehen = true;
             return;
         }
+        if (z.startsWith("#U ")) {
+            updateFuerNeuesMinecraft();
+            return;
+        }
         if (z.startsWith("#")) {
             return;
         }
@@ -302,6 +306,61 @@ public final class BrueckenService extends Service {
             Protokoll.melde("BlockBridge gestoppt.");
         } else {
             Protokoll.anstossen();
+        }
+    }
+
+    // ------------------------------------------------------------ Update bei neuer Minecraft-Version
+
+    private static final String KANAL_UPDATES = "updates";
+    private static final int UPDATE_HINWEIS_ID = 2;
+    private static volatile long letzteSofortSuche = 0;
+
+    /** Konsole oder Server sind neuer als dieser Kern: gleich bei GitHub nach einem Update fragen. */
+    private void updateFuerNeuesMinecraft() {
+        if (!Aktualisierung.moeglich(this) || !Aktualisierung.automatisch(this)) {
+            return;
+        }
+        long jetzt = System.currentTimeMillis();
+        if (jetzt - letzteSofortSuche < 30L * 60 * 1000) {
+            return;
+        }
+        letzteSofortSuche = jetzt;
+        Protokoll.melde("Minecraft ist neuer als diese BlockBridge – suche nach einem Update …");
+        final Context app = getApplicationContext();
+        new Thread(() -> {
+            try {
+                Versionen.Freigabe f = Aktualisierung.neuere(app);
+                if (f == null) {
+                    Protokoll.melde("Noch kein passendes Update da. Es kommt meist wenige Stunden nach dem "
+                            + "Minecraft-Update; bis dahin versucht BlockBridge es mit der jetzigen Version.");
+                } else {
+                    Protokoll.melde("BlockBridge " + f.name + " ist da – Benachrichtigung oder Info → Updates antippen.");
+                    updateHinweis(app, f);
+                }
+            } catch (java.io.IOException fehler) {
+                Protokoll.melde("Update-Suche: " + fehler.getMessage());
+            }
+        }, "update-minecraft").start();
+    }
+
+    private static void updateHinweis(Context c, Versionen.Freigabe f) {
+        try {
+            NotificationManager nm = c.getSystemService(NotificationManager.class);
+            nm.createNotificationChannel(new NotificationChannel(
+                    KANAL_UPDATES, c.getString(R.string.kanal_updates), NotificationManager.IMPORTANCE_DEFAULT));
+            PendingIntent oeffnen = PendingIntent.getActivity(c, 3,
+                    new Intent(c, MainActivity.class).setAction(Aktualisierung.AKTION_ZEIGEN)
+                            .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
+                    PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+            nm.notify(UPDATE_HINWEIS_ID, new Notification.Builder(c, KANAL_UPDATES)
+                    .setSmallIcon(R.drawable.ic_stat_bruecke)
+                    .setContentTitle(c.getString(R.string.update_hinweis_titel, f.name))
+                    .setContentText(c.getString(R.string.update_hinweis_text))
+                    .setAutoCancel(true)
+                    .setContentIntent(oeffnen)
+                    .build());
+        } catch (RuntimeException keineErlaubnis) {
+            // Ohne Benachrichtigungs-Erlaubnis steht es trotzdem im Protokoll.
         }
     }
 

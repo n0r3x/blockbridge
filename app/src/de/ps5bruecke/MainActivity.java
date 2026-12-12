@@ -87,6 +87,7 @@ public final class MainActivity extends Activity implements Protokoll.Beobachter
         knopf.setOnClickListener(v -> umschalten());
         kopieren.setOnClickListener(v -> protokollKopieren());
         installationsErgebnis(getIntent());
+        updateHinweisGeoeffnet(getIntent());
     }
 
     @Override
@@ -94,6 +95,15 @@ public final class MainActivity extends Activity implements Protokoll.Beobachter
         super.onNewIntent(absicht);
         setIntent(absicht);
         installationsErgebnis(absicht);
+        updateHinweisGeoeffnet(absicht);
+    }
+
+    /** Benachrichtigung „BlockBridge x ist da“ angetippt: Update gleich anbieten. */
+    private void updateHinweisGeoeffnet(Intent absicht) {
+        if (absicht != null && Aktualisierung.AKTION_ZEIGEN.equals(absicht.getAction())) {
+            absicht.setAction(null);
+            nachUpdatesSuchen(false);
+        }
     }
 
     @Override

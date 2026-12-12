@@ -1,0 +1,56 @@
+# Minecraft-Wächter: schaut alle 4 Stunden, ob es eine neuere Minecraft-Version gibt, und passt
+# BlockBridge dann selbst an (siehe kern/werkzeuge/waechter.sh). Mit den Secrets
+# BLOCKBRIDGE_SCHLUESSEL (Signaturschlüssel als Base64) und BLOCKBRIDGE_PASSWORT erscheint das
+# Update direkt als Release – die Apps finden es von selbst. Geht etwas schief, entsteht ein Issue.
+name: Minecraft-Wächter
+
+on:
+  schedule:
+    - cron: "23 */4 * * *"
+  workflow_dispatch:
+    inputs:
+      probe:
+        description: "Probelauf: alles bauen und testen, aber nichts veröffentlichen"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: minecraft-waechter
+  cancel-in-progress: false
+
+jobs:
+  waechter:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.26.x"
+          cache: false
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Android-Werkzeuge
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install \
+            "platforms;android-36" "build-tools;36.1.0" > /dev/null
+          echo "ANDROID_SDK_ROOT=$ANDROID_HOME" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_HOME=$ANDROID_NDK_LATEST_HOME" >> "$GITHUB_ENV"
+
+      - name: Minecraft-Version prüfen und BlockBridge anpassen
+        env:
+          ERZWINGEN: ${{ inputs.probe && '1' || '0' }}
+          SCHLUESSEL_B64: ${{ secrets.BLOCKBRIDGE_SCHLUESSEL }}
+          SCHLUESSEL_PASS: ${{ secrets.BLOCKBRIDGE_PASSWORT }}
+          GH_TOKEN: ${{ github.token }}
+          GOTOOLCHAIN: local
+        run: bash kern/werkzeuge/waechter.sh

@@ -2,9 +2,11 @@
 
 ## 1.7
 - Neues Symbol: Das Portal schwebt frei, rundherum abwechselnd Voxel-Köpfe (Figur und Ork).
-- Updates über GitHub: BlockBridge sucht höchstens einmal am Tag nach einer neuen Version
-  (abschaltbar unter *Info → Updates*), lädt sie, prüft den Signaturschlüssel und installiert
-  sie nach Rückfrage.
+- Updates über GitHub: BlockBridge sucht alle paar Stunden nach einer neuen Version und sofort,
+  wenn eine Konsole mit neuerer Minecraft-Version beitritt (abschaltbar unter *Info → Updates*),
+  lädt sie, prüft den Signaturschlüssel und installiert sie nach Rückfrage.
+- Minecraft-Wächter: Prüft auf GitHub alle 4 Stunden, ob es eine neue Minecraft-Version gibt,
+  passt BlockBridge dann selbst an, testet und veröffentlicht das Update.
 - Texte für alle Konsolen („Konsole“ statt „PS5“); Xbox und PS4 sollten ebenfalls funktionieren
   (ungetestet).
 - Kontakt auf der Info-Seite.

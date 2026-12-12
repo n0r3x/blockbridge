@@ -38,7 +38,9 @@ final class Aktualisierung {
     private static final String EINSTELLUNGEN = "aktualisierung";
     private static final String KEY_AUTO = "automatisch";
     private static final String KEY_ZULETZT = "zuletzt_gesucht";
-    private static final long ABSTAND = 20L * 60 * 60 * 1000;   // höchstens etwa einmal am Tag
+    private static final long ABSTAND = 6L * 60 * 60 * 1000;    // beim Öffnen höchstens alle 6 Stunden
+    /** Aktion: Benachrichtigung „Update ist da“ wurde angetippt. */
+    static final String AKTION_ZEIGEN = "de.ps5bruecke.UPDATE_ZEIGEN";
     private static final long HOECHSTENS = 200L * 1024 * 1024;  // Schutz vor riesigen Dateien
 
     /** Wird während des Ladens regelmäßig aufgerufen (Prozent 0–100, -1 = unbekannt). */

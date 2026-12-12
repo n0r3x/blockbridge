@@ -53,8 +53,9 @@ Anmeldung der Konsole an deinen Server weiter.
 - Das Relais auf dem Handy (TCP 7560) ist nur im WLAN erreichbar, nur während BlockBridge läuft,
   und reicht ausschließlich Minecraft-Beitrittsanfragen an deinen Server weiter.
 - Die Konsole meldet sich beim Server mit ihrem eigenen Konto an; BlockBridge sieht keine Passwörter.
-- **Updates:** Beim Öffnen fragt BlockBridge höchstens einmal am Tag bei GitHub (`api.github.com`)
-  nach einer neuen Version – abschaltbar unter *Info → Updates*. Dabei sieht GitHub die
+- **Updates:** Beim Öffnen fragt BlockBridge höchstens alle 6 Stunden bei GitHub (`api.github.com`)
+  nach einer neuen Version, außerdem sofort, wenn eine Konsole mit neuerer Minecraft-Version
+  beitritt – abschaltbar unter *Info → Updates*. Dabei sieht GitHub die
   IP-Adresse des Handys; sonst wird nichts übertragen. Eine neue Version wird nur installiert, wenn
   sie mit demselben Schlüssel signiert ist wie die installierte, und Android fragt vorher nach.
   Beim ersten Update muss Android einmal *„Aus dieser Quelle zulassen“* erlauben.
@@ -64,6 +65,19 @@ Anmeldung der Konsole an deinen Server weiter.
 Neue Versionen erscheinen unter [Releases](https://github.com/n0r3x/blockbridge/releases).
 BlockBridge meldet sie selbst (*Info → Updates → Jetzt suchen* sucht sofort). Deine Server,
 der DuckDNS-Name und das Zertifikat bleiben beim Update erhalten.
+
+### Nach einem Minecraft-Update
+
+Kleine Minecraft-Updates übersteht BlockBridge meist ohne Änderung. Für größere sorgt der
+**Minecraft-Wächter** (`.github/workflows/minecraft-waechter.yml`): Er schaut alle 4 Stunden, ob
+die Bibliothek Gophertunnel eine neuere Minecraft-Version kennt. Wenn ja, passt er BlockBridge
+an, baut und testet es mit einer Beispiel-Konsole und veröffentlicht die neue Version als
+Release. Die Apps melden sie dann von selbst – sofort, sobald eine Konsole mit der neuen
+Minecraft-Version beitritt. Klappt die automatische Anpassung nicht, öffnet der Wächter ein Issue.
+
+Für eigene Abspaltungen (Forks): Der Wächter braucht die Repository-Secrets
+`BLOCKBRIDGE_SCHLUESSEL` (Signaturschlüssel `.jks` als Base64) und `BLOCKBRIDGE_PASSWORT`.
+Ohne sie baut und testet er nur und meldet das Ergebnis als Issue.
 
 ## Fehlersuche
 
@@ -118,5 +132,5 @@ transfers the console to the selected server. Since Minecraft 1.26.70, consoles 
 accept HTTPS signaling with a publicly trusted certificate after a transfer, so BlockBridge uses
 a free DuckDNS name pointing to the phone, obtains a Let's Encrypt certificate (DNS-01) and
 relays the console's join request to your server. The app checks GitHub releases for updates at
-most once a day (can be turned off) and only installs updates signed with the same key. Not an official Minecraft product; not
+most every 6 hours and immediately when a console runs a newer Minecraft version (can be turned off) and only installs updates signed with the same key. Not an official Minecraft product; not
 approved by or associated with Mojang or Microsoft.

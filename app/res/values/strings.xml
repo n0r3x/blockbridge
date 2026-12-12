@@ -30,7 +30,7 @@
     <string name="fussnote">Handy und Konsole im selben WLAN. Ist die Konsole auf dem Server, wird BlockBridge nicht mehr gebraucht.\nKein offizielles Minecraft-Produkt. Nicht von Mojang oder Microsoft genehmigt oder mit ihnen verbunden.</string>
     <string name="info">Info</string>
     <string name="info_titel">BlockBridge %1$s</string>
-    <string name="info_text">Zeigt deine eigenen Minecraft-Bedrock-Server auf der Konsole (PlayStation, Xbox) als LAN-Welten an und schickt die Konsole beim Antippen zum Server weiter. Getestet mit der PS5; die Nintendo Switch kann LAN-Welten anderer Geräte nicht betreten.\n\nHerausgeber: %1$s%2$s\n\nKEIN OFFIZIELLES MINECRAFT-PRODUKT. NICHT VON MOJANG ODER MICROSOFT GENEHMIGT ODER MIT IHNEN VERBUNDEN.\nNOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.\n\nFür BlockBridge ist allein der Herausgeber verantwortlich, nicht Mojang oder Microsoft. Minecraft ist eine Marke von Mojang Synergies AB. PlayStation und PS5 sind Marken von Sony Interactive Entertainment Inc., Xbox ist eine Marke der Microsoft Corporation.\n\nBlockBridge nutzt freie Software (Lizenzen über den Knopf unten) und für HTTPS die kostenlosen Dienste DuckDNS und Let\'s Encrypt. Nach Updates fragt sie bei GitHub (höchstens einmal am Tag, abschaltbar unter „Updates“).</string>
+    <string name="info_text">Zeigt deine eigenen Minecraft-Bedrock-Server auf der Konsole (PlayStation, Xbox) als LAN-Welten an und schickt die Konsole beim Antippen zum Server weiter. Getestet mit der PS5; die Nintendo Switch kann LAN-Welten anderer Geräte nicht betreten.\n\nHerausgeber: %1$s%2$s\n\nKEIN OFFIZIELLES MINECRAFT-PRODUKT. NICHT VON MOJANG ODER MICROSOFT GENEHMIGT ODER MIT IHNEN VERBUNDEN.\nNOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.\n\nFür BlockBridge ist allein der Herausgeber verantwortlich, nicht Mojang oder Microsoft. Minecraft ist eine Marke von Mojang Synergies AB. PlayStation und PS5 sind Marken von Sony Interactive Entertainment Inc., Xbox ist eine Marke der Microsoft Corporation.\n\nBlockBridge nutzt freie Software (Lizenzen über den Knopf unten) und für HTTPS die kostenlosen Dienste DuckDNS und Let\'s Encrypt. Nach Updates fragt sie bei GitHub (alle paar Stunden und wenn die Konsole eine neuere Minecraft-Version hat; abschaltbar unter „Updates“).</string>
     <string name="herausgeber">n0r3x</string>
     <!-- Kontakt für die Veröffentlichung (z. B. E-Mail oder Webseite); leer = Zeile weglassen -->
     <string name="kontakt">eddy1985@duck.com</string>
@@ -54,7 +54,7 @@
     <string name="update_quelle" translatable="false">n0r3x/blockbridge</string>
     <string name="updates">Updates</string>
     <string name="update_info">Installiert: BlockBridge %1$s\nQuelle: github.com/%2$s\n\nUpdates kommen als neue Version auf GitHub. BlockBridge lädt sie, prüft, dass sie mit demselben Schlüssel signiert ist, und Android fragt vor dem Installieren nach. Deine Server und die HTTPS-Einrichtung bleiben erhalten.</string>
-    <string name="update_auto">Automatisch suchen (höchstens einmal am Tag)</string>
+    <string name="update_auto">Automatisch suchen (alle paar Stunden und sofort, wenn Minecraft neuer ist)</string>
     <string name="update_jetzt">Jetzt suchen</string>
     <string name="update_suche">Suche nach Updates …</string>
     <string name="update_aktuell">Du hast die neueste Version (%1$s).</string>
@@ -68,5 +68,8 @@
     <string name="update_erlauben_titel">Einmal erlauben</string>
     <string name="update_erlauben_text">Damit BlockBridge sich selbst aktualisieren darf, muss Android das einmal erlauben.\n\nIm nächsten Bildschirm „Aus dieser Quelle zulassen“ (oder „Dieser Quelle vertrauen“) einschalten und mit „Zurück“ zu BlockBridge wechseln. Das Update startet dann von selbst.</string>
     <string name="weiter">Weiter</string>
+    <string name="kanal_updates">Updates</string>
+    <string name="update_hinweis_titel">BlockBridge %1$s ist da</string>
+    <string name="update_hinweis_text">Passend zur neuen Minecraft-Version. Antippen zum Aktualisieren.</string>
     <string name="update_laeuft_hinweis">Läuft die Brücke gerade, wird sie dafür beendet. Danach BlockBridge einfach wieder öffnen.</string>
 </resources>
