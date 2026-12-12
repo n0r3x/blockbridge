@@ -1,0 +1,20 @@
+diff --git a/listener.go b/listener.go
+index ca7ea10..9cd70f6 100644
+--- a/listener.go
++++ b/listener.go
+@@ -511,9 +511,12 @@ func (n *listenerNegotiator) handleOffer(signal *Signal) error {
+ 	if err != nil {
+ 		return wrapSignalError(fmt.Errorf("issue server identity: %w", err), ErrorCodeFailedToCreateIdentityAssertion)
+ 	}
+-	c.description.Identity, err = identity.Sign(c.description)
+-	if err != nil {
+-		return wrapSignalError(fmt.Errorf("generate identity assertion: %w", err), ErrorCodeFailedToCreateIdentityAssertion)
++	// BlockBridge: an identity of nil answers without an 'a=identity' attribute.
++	if identity != nil {
++		c.description.Identity, err = identity.Sign(c.description)
++		if err != nil {
++			return wrapSignalError(fmt.Errorf("generate identity assertion: %w", err), ErrorCodeFailedToCreateIdentityAssertion)
++		}
+ 	}
+ 
+ 	// Register a callback function immediately since the remote peer

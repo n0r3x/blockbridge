@@ -1,0 +1,28 @@
+diff --git a/minecraft/protocol/login/data.go b/minecraft/protocol/login/data.go
+index 22ce34c..1b76da9 100644
+--- a/minecraft/protocol/login/data.go
++++ b/minecraft/protocol/login/data.go
+@@ -337,6 +337,10 @@ type SkinAnimation struct {
+ // dots.
+ var checkVersion = regexp.MustCompile("[0-9.]").MatchString
+ 
++// SkipClientDataValidation lets a server accept client data that fails Validate, for example LAN
++// joins whose ServerAddress is a NetherNet network ID. (BlockBridge patch)
++var SkipClientDataValidation bool
++
+ // Validate validates the client data. It returns an error if any of the fields checked did not carry a valid
+ // value.
+ func (data ClientData) Validate() error {
+diff --git a/minecraft/protocol/login/request.go b/minecraft/protocol/login/request.go
+index a3047eb..829926e 100644
+--- a/minecraft/protocol/login/request.go
++++ b/minecraft/protocol/login/request.go
+@@ -172,7 +172,7 @@ func Parse(request []byte, verifier *oidc.IDTokenVerifier) (IdentityData, Client
+ 		ind := strings.LastIndex(cData.ServerAddress, ":")
+ 		cData.ServerAddress = "[" + cData.ServerAddress[:ind] + "]" + cData.ServerAddress[ind:]
+ 	}
+-	if err := cData.Validate(); err != nil {
++	if err := cData.Validate(); err != nil && !SkipClientDataValidation {
+ 		return iData, cData, res, fmt.Errorf("validate client data: %w", err)
+ 	}
+ 	return iData, cData, AuthResult{PublicKey: key, XBOXLiveAuthenticated: authenticated}, nil

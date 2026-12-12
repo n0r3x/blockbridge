@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Ab Android 10: folgt dem hellen/dunklen Design des Handys. Ab Android 15 zeichnet die
+         App bis unter Status- und Navigationsleiste (edge-to-edge); die Abstände setzt
+         MainActivity. Die Leisten-Symbole passen sich dem Hintergrund an. -->
+    <style name="App" parent="android:Theme.DeviceDefault.DayNight">
+        <item name="android:colorAccent">@color/akzent</item>
+        <item name="android:windowActionBar">false</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:statusBarColor">?android:attr/colorBackground</item>
+        <item name="android:navigationBarColor">?android:attr/colorBackground</item>
+        <item name="android:windowLightStatusBar">@bool/helle_leisten</item>
+        <item name="android:windowLightNavigationBar">@bool/helle_leisten</item>
+    </style>
+</resources>

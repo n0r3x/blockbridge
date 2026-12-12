@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="blau">#2456C9</color>
+    <color name="blau_dunkel">#1A3F96</color>
+    <color name="akzent">#2456C9</color>
+    <color name="gruen">#2E9E5B</color>
+    <color name="protokoll_flaeche">#E6EAF1</color>
+    <color name="knopf_text">#FFFFFF</color>
+    <color name="icon_hintergrund">#1D4ED8</color>
+</resources>

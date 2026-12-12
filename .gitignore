@@ -1,0 +1,12 @@
+# Bauergebnisse
+build/
+*.apk
+*.idsig
+# Signaturschlüssel NIE einchecken
+*.jks
+*.keystore
+*.pass
+# von third_party/hole.sh geholte Quellen (stecken bereits in kern/vendor/)
+kern/third_party/gophertunnel/
+kern/third_party/go-nethernet/
+.DS_Store

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Android 8 und 9: helles Design, eigene Titelzeile statt Aktionsleiste -->
+    <style name="App" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:colorPrimary">@color/blau</item>
+        <item name="android:colorPrimaryDark">@color/blau_dunkel</item>
+        <item name="android:colorAccent">@color/akzent</item>
+    </style>
+</resources>
