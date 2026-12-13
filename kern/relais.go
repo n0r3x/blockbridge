@@ -86,6 +86,7 @@ func (r *relais) ServeHTTP(w http.ResponseWriter, req *http.Request) {
 			detail(tf("Relais: Antwort des Servers: Status %d, %d Zeichen, Kennung: %s, Adressen: %s.",
 				status, len(antwort), kennungInfo(string(antwort)), kandidatenListe(string(antwort))))
 			melde(t("✓ Der Server hat die Konsole angenommen. Viel Spaß!"))
+			melde("#A") // für die App: Wechsel geklappt
 		})
 	default:
 		detail(tf("Relais: unerwartete Anfrage %s %s von %s.", req.Method, pfad, von))

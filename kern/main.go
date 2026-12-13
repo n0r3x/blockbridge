@@ -45,7 +45,7 @@ import (
 	"github.com/sandertv/gophertunnel/minecraft/protocol/packet"
 )
 
-const version = "1.8"
+const version = "1.9"
 
 var ausgabe sync.Mutex
 

@@ -58,6 +58,7 @@ public final class BrueckenService extends Service {
     private volatile boolean sucheGesehen;
     private WifiManager.MulticastLock multicastSperre;
     private WifiManager.WifiLock wlanSperre;
+    private WifiManager.WifiLock wlanSperreSchnell;
     private PowerManager.WakeLock wachSperre;
 
     @Override
@@ -185,6 +186,9 @@ public final class BrueckenService extends Service {
                     ? T.s(R.string.m_kein_wlan)
                     : T.s(R.string.m_eigene_adressen, String.join(", ", eigene)));
             Protokoll.melde(T.s(R.string.m_auf_konsole));
+            if (!imHintergrundErlaubt(this)) {
+                Protokoll.melde(T.s(R.string.m_hintergrund_aus));
+            }
             haupt.postDelayed(() -> {
                 if (aktuellerLauf == lauf && !sucheGesehen) {
                     Protokoll.melde(T.s(R.string.m_keine_suche));
@@ -236,6 +240,10 @@ public final class BrueckenService extends Service {
             wechselGeklappt();
             return;
         }
+        if (z.equals("#A")) {
+            serverHatAngenommen();
+            return;
+        }
         if (z.startsWith("#U ")) {
             updateFuerNeuesMinecraft();
             return;
@@ -270,7 +278,7 @@ public final class BrueckenService extends Service {
         aktuellerLauf = null;
         sucheGesehen = false;
         haupt.removeCallbacks(autoStopp);
-        autoGeplant = false;
+        autoVerzoegerung = 0;
         final Process p;
         synchronized (this) {
             p = prozess;
@@ -314,8 +322,12 @@ public final class BrueckenService extends Service {
     // ------------------------------------------------------------ Automatisch beenden
 
     private static final String KEY_AUTO_BEENDEN = "auto_beenden";
+    /** Nach dem Wechsel, wenn der Server die Annahme (noch) nicht gemeldet hat. */
     private static final long AUTO_STOPP_MS = 5L * 60 * 1000;
-    private volatile boolean autoGeplant;
+    /** Nachdem der Server die Konsole angenommen hat (Relais braucht nur noch kurz Reserve). */
+    private static final long AUTO_STOPP_ANGENOMMEN_MS = 60L * 1000;
+    /** 0 = kein automatisches Beenden geplant, sonst die aktuelle Wartezeit. */
+    private volatile long autoVerzoegerung;
 
     static boolean autoBeenden(Context c) {
         return c.getSharedPreferences("einstellungen", MODE_PRIVATE).getBoolean(KEY_AUTO_BEENDEN, true);
@@ -332,24 +344,47 @@ public final class BrueckenService extends Service {
         }
     };
 
-    /** Eine Konsole wurde zum Server weitergeschickt: in 5 Minuten beenden (wenn eingeschaltet). */
+    /** Eine Konsole wurde zum Server weitergeschickt: vorsorglich in 5 Minuten beenden. */
     private void wechselGeklappt() {
+        if (!autoBeenden(this) || autoVerzoegerung != 0) {
+            return;
+        }
+        autoVerzoegerung = AUTO_STOPP_MS;
+        haupt.removeCallbacks(autoStopp);
+        haupt.postDelayed(autoStopp, AUTO_STOPP_MS);
+        Protokoll.melde(T.s(R.string.auto_geplant));
+    }
+
+    /** Der Server hat die Konsole angenommen: nach einer Minute beenden. */
+    private void serverHatAngenommen() {
         if (!autoBeenden(this)) {
             return;
         }
+        boolean schonGemeldet = autoVerzoegerung == AUTO_STOPP_ANGENOMMEN_MS;
+        autoVerzoegerung = AUTO_STOPP_ANGENOMMEN_MS;
         haupt.removeCallbacks(autoStopp);
-        haupt.postDelayed(autoStopp, AUTO_STOPP_MS);
-        if (!autoGeplant) {
-            autoGeplant = true;
-            Protokoll.melde(T.s(R.string.auto_geplant));
+        haupt.postDelayed(autoStopp, AUTO_STOPP_ANGENOMMEN_MS);
+        if (!schonGemeldet) {
+            Protokoll.melde(T.s(R.string.auto_geplant_angenommen));
         }
     }
 
     /** Eine Konsole sucht (noch) nach LAN-Spielen: das Beenden verschieben. */
     private void konsoleSucht() {
-        if (autoGeplant) {
+        long warten = autoVerzoegerung;
+        if (warten != 0) {
             haupt.removeCallbacks(autoStopp);
-            haupt.postDelayed(autoStopp, AUTO_STOPP_MS);
+            haupt.postDelayed(autoStopp, warten);
+        }
+    }
+
+    /** Ist BlockBridge vom Akku-Sparmodus ausgenommen? (Sonst hält manches Handy sie bei Bildschirm aus an.) */
+    static boolean imHintergrundErlaubt(Context c) {
+        try {
+            PowerManager strom = (PowerManager) c.getSystemService(Context.POWER_SERVICE);
+            return strom.isIgnoringBatteryOptimizations(c.getPackageName());
+        } catch (RuntimeException unbekannt) {
+            return true;
         }
     }
 
@@ -459,6 +494,12 @@ public final class BrueckenService extends Service {
             wlanSperre = wlan.createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, "ps5bruecke");
             wlanSperre.setReferenceCounted(false);
             wlanSperre.acquire();
+            if (Build.VERSION.SDK_INT >= 29) {
+                // Neuere Androids: kurze Antwortzeiten im WLAN, solange die Brücke läuft
+                wlanSperreSchnell = wlan.createWifiLock(WifiManager.WIFI_MODE_FULL_LOW_LATENCY, "ps5bruecke:schnell");
+                wlanSperreSchnell.setReferenceCounted(false);
+                wlanSperreSchnell.acquire();
+            }
         } catch (RuntimeException fehler) {
             Protokoll.melde(T.s(R.string.m_keine_wlan_sperre, fehler.getClass().getSimpleName()));
         }
@@ -480,6 +521,9 @@ public final class BrueckenService extends Service {
             if (wlanSperre != null && wlanSperre.isHeld()) {
                 wlanSperre.release();
             }
+            if (wlanSperreSchnell != null && wlanSperreSchnell.isHeld()) {
+                wlanSperreSchnell.release();
+            }
             if (wachSperre != null && wachSperre.isHeld()) {
                 wachSperre.release();
             }
@@ -488,6 +532,7 @@ public final class BrueckenService extends Service {
         }
         multicastSperre = null;
         wlanSperre = null;
+        wlanSperreSchnell = null;
         wachSperre = null;
     }
 }

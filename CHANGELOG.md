@@ -1,5 +1,12 @@
 # Änderungen
 
+## 1.9
+- Im Hintergrund: Knopf „Im Hintergrund erlauben“ nimmt BlockBridge vom Akku-Sparmodus aus, damit
+  die Brücke auch bei ausgeschaltetem Bildschirm weiterläuft; Hinweis im Protokoll, solange das fehlt.
+- Automatisch beenden schon eine Minute, nachdem der Server die Konsole angenommen hat
+  (bisher 5 Minuten nach dem Wechsel; die 5 Minuten bleiben als Reserve).
+- Zusätzliche WLAN-Sperre für kurze Antwortzeiten (ab Android 10).
+
 ## 1.8
 - Schnellschalter: Kachel „BlockBridge“ in den Schnelleinstellungen startet und stoppt die Brücke
   ohne die App zu öffnen (ab Android 13 lässt sie sich direkt aus der App hinzufügen).

@@ -8,6 +8,8 @@
     <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
     <!-- Damit BlockBridge bei ausgeschaltetem Bildschirm weiterläuft -->
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- Fragt einmal, ob BlockBridge vom Akku-Sparmodus ausgenommen werden darf (Bildschirm aus) -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
     <!-- Für die Benachrichtigung "BlockBridge läuft" -->

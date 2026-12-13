@@ -66,6 +66,7 @@ public final class MainActivity extends Activity implements Protokoll.Beobachter
     /** Update, das nach der Erlaubnis „Aus dieser Quelle zulassen“ starten soll. */
     private Versionen.Freigabe wartendesUpdate = null;
     private Button kachelKnopf;
+    private Button hintergrundKnopf;
     private final Handler takt = new Handler(Looper.getMainLooper());
     /** Solange die App sichtbar ist und die Brücke steht: Serverstatus jede Minute auffrischen. */
     private final Runnable statusRunde = new Runnable() {
@@ -95,6 +96,8 @@ public final class MainActivity extends Activity implements Protokoll.Beobachter
         autoBeenden.setOnCheckedChangeListener((k, an) -> BrueckenService.setzeAutoBeenden(this, an));
         kachelKnopf = findViewById(R.id.kachel);
         kachelKnopf.setOnClickListener(v -> kachelAnbieten());
+        hintergrundKnopf = findViewById(R.id.hintergrund);
+        hintergrundKnopf.setOnClickListener(v -> hintergrundErlauben());
         kachelKnopf.setVisibility(Build.VERSION.SDK_INT >= 33 && !einstellungen.getBoolean(KEY_KACHEL_DA, false)
                 ? View.VISIBLE : View.GONE);
         knopf = findViewById(R.id.knopf);
@@ -121,6 +124,33 @@ public final class MainActivity extends Activity implements Protokoll.Beobachter
             if (!laeuft()) {
                 umschalten();
             }
+        }
+    }
+
+    /** Erklärt kurz und öffnet dann die Android-Frage „Akku-Optimierung ignorieren?“. */
+    private void hintergrundErlauben() {
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.hintergrund_titel)
+                .setMessage(R.string.hintergrund_text)
+                .setPositiveButton(R.string.weiter, (d, w) -> {
+                    try {
+                        startActivity(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                                Uri.parse("package:" + getPackageName())));
+                    } catch (ActivityNotFoundException | SecurityException fehlt) {
+                        appEinstellungenOeffnen();
+                    }
+                })
+                .setNeutralButton(R.string.app_einstellungen, (d, w) -> appEinstellungenOeffnen())
+                .setNegativeButton(R.string.abbrechen, null)
+                .show();
+    }
+
+    private void appEinstellungenOeffnen() {
+        try {
+            startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.parse("package:" + getPackageName())));
+        } catch (ActivityNotFoundException egal) {
+            // gibt es auf jedem normalen Android
         }
     }
 
@@ -161,6 +191,7 @@ public final class MainActivity extends Activity implements Protokoll.Beobachter
     @Override
     protected void onResume() {
         super.onResume();
+        hintergrundKnopf.setVisibility(BrueckenService.imHintergrundErlaubt(this) ? View.GONE : View.VISIBLE);
         // Zurück aus den Einstellungen „Aus dieser Quelle zulassen“?
         if (wartendesUpdate != null && darfInstallieren()) {
             Versionen.Freigabe f = wartendesUpdate;

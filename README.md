@@ -39,8 +39,10 @@ Praktisch im Alltag:
 
 - **Schnellschalter:** Kachel „BlockBridge“ in den Schnelleinstellungen (oben herunterwischen) –
   ein Tipp startet oder stoppt die Brücke. Ab Android 13 fügt der Knopf in der App sie hinzu.
-- **Automatisch beenden:** Ist die Konsole auf dem Server, stoppt BlockBridge nach 5 Minuten von
-  selbst (Haken in der App, standardmäßig an).
+- **Automatisch beenden:** Ist die Konsole auf dem Server, stoppt BlockBridge von
+  selbst – eine Minute, nachdem der Server sie angenommen hat (Haken in der App, standardmäßig an).
+- **Bildschirm aus:** Einmal „Im Hintergrund erlauben“ antippen, dann läuft die Brücke auch bei
+  ausgeschaltetem Bildschirm (Akku-Sparmodus aus für BlockBridge).
 - Name, Version und Spielerzahl deiner Server stehen schon beim Öffnen der App da.
 
 ### Warum DuckDNS?
