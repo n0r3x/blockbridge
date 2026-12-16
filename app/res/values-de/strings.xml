@@ -67,9 +67,10 @@
     <string name="update_hinweis_text">Passend zur neuen Minecraft-Version. Antippen zum Aktualisieren.</string>
     <string name="update_laeuft_hinweis">Läuft die Brücke gerade, wird sie dafür beendet. Danach BlockBridge einfach wieder öffnen.</string>
     <string name="kern_sprache">de</string>
-    <string name="auto_beenden">Automatisch beenden, sobald die Konsole auf dem Server ist</string>
+    <string name="auto_beenden">Automatisch beenden, sobald BlockBridge nicht mehr gebraucht wird</string>
+    <string name="spielweg_handy">Spielverbindung über dieses Handy leiten (falls der direkte Weg nicht klappt)</string>
     <string name="auto_geplant">BlockBridge beendet sich in 5 Minuten von selbst, wenn keine weitere Konsole sucht.</string>
-    <string name="auto_gestoppt">Automatisch beendet – die Konsole ist auf dem Server.</string>
+    <string name="auto_gestoppt">Automatisch beendet – BlockBridge wird gerade nicht gebraucht.</string>
     <string name="kachel_an">Läuft</string>
     <string name="kachel_aus">Aus</string>
     <string name="kachel_hinzufuegen">+ Schnellschalter in den Schnelleinstellungen</string>
@@ -130,7 +131,9 @@
     <string name="i_gescheitert">Die Installation ist gescheitert.</string>
     <string name="i_gescheitert_grund">Die Installation ist gescheitert (%1$s).</string>
     <string name="lizenzen_fehlen">Lizenztexte nicht gefunden.</string>
-    <string name="auto_geplant_angenommen">Die Konsole ist auf dem Server – BlockBridge beendet sich in einer Minute.</string>
+    <string name="auto_geplant_angenommen">Der Server hat die Konsole angenommen – BlockBridge beendet sich in 3 Minuten, wenn die Konsole nicht zurückkommt.</string>
+    <string name="auto_geplant_spielende">Keine Spielverbindung mehr über dieses Handy – BlockBridge beendet sich in 3 Minuten, wenn keine Konsole mehr kommt.</string>
+    <string name="m_spielweg_gemerkt">Der Weg über dieses Handy klappt – BlockBridge nimmt ihn ab jetzt gleich beim ersten Versuch (Haken „Spielverbindung über dieses Handy“).</string>
     <string name="hintergrund_knopf">🔋 Im Hintergrund erlauben (Bildschirm darf dann aus sein)</string>
     <string name="hintergrund_titel">Im Hintergrund laufen</string>
     <string name="hintergrund_text">Damit BlockBridge bei ausgeschaltetem Bildschirm weiterläuft, muss der Akku-Sparmodus für BlockBridge aus sein. Im nächsten Fenster „Zulassen“ tippen.\n\nManche Handys haben zusätzlich eine eigene Sperre. Dann unter „App-Einstellungen“ → Akku „Uneingeschränkt“ bzw. „Hintergrundaktivität zulassen“ wählen.\n\nBlockBridge braucht dabei kaum Akku: Sie beendet sich von selbst, sobald die Konsole auf dem Server ist.</string>

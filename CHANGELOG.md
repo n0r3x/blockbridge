@@ -1,5 +1,17 @@
 # Änderungen
 
+## 1.10
+- Ausweichweg über das Handy: Kommt nach dem Wechsel die Spielverbindung zwischen Konsole und
+  Server nicht zustande (Fehler „Door“, InitialConnection-83), läuft der nächste Versuch über das
+  Handy. Es reicht die Spieldaten unverändert durch; das Protokoll zeigt, ob die Konsole Daten
+  schickt und ob der Server antwortet. Klappt der Weg, nimmt BlockBridge ihn ab dann gleich
+  (Haken „Spielverbindung über dieses Handy“, jederzeit abschaltbar).
+- Solange das Spiel über das Handy läuft, beendet sich BlockBridge nicht; ist die App dabei offen,
+  bleibt der Bildschirm an (schnellstes WLAN).
+- Automatisch beenden erst 3 Minuten nach der Annahme durch den Server (vorher 1 Minute), damit ein
+  zweiter Versuch noch über das Handy laufen kann.
+- Werkzeug `kern/werkzeuge/spielwegtest` zum Prüfen des Ausweichwegs ohne Konsole.
+
 ## 1.9
 - Im Hintergrund: Knopf „Im Hintergrund erlauben“ nimmt BlockBridge vom Akku-Sparmodus aus, damit
   die Brücke auch bei ausgeschaltetem Bildschirm weiterläuft; Hinweis im Protokoll, solange das fehlt.

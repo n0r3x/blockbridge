@@ -73,9 +73,10 @@
     <string name="update_hinweis_text">Matching the new Minecraft version. Tap to update.</string>
     <string name="update_laeuft_hinweis">If the bridge is running, it will be stopped for this. Just open BlockBridge again afterwards.</string>
     <string name="kern_sprache">en</string>
-    <string name="auto_beenden">Stop automatically once the console is on the server</string>
+    <string name="auto_beenden">Stop automatically once BlockBridge is no longer needed</string>
+    <string name="spielweg_handy">Route the game connection through this phone (if the direct route fails)</string>
     <string name="auto_geplant">BlockBridge will stop by itself in 5 minutes if no other console is searching.</string>
-    <string name="auto_gestoppt">Stopped automatically – the console is on the server.</string>
+    <string name="auto_gestoppt">Stopped automatically – BlockBridge isn’t needed right now.</string>
     <string name="kachel_an">Running</string>
     <string name="kachel_aus">Off</string>
     <string name="kachel_hinzufuegen">+ Add quick settings tile</string>
@@ -136,7 +137,9 @@
     <string name="i_gescheitert">The installation failed.</string>
     <string name="i_gescheitert_grund">The installation failed (%1$s).</string>
     <string name="lizenzen_fehlen">License texts not found.</string>
-    <string name="auto_geplant_angenommen">The console is on the server – BlockBridge stops in one minute.</string>
+    <string name="auto_geplant_angenommen">The server accepted the console – BlockBridge stops in 3 minutes unless the console comes back.</string>
+    <string name="auto_geplant_spielende">No game connection through this phone anymore – BlockBridge stops in 3 minutes unless a console comes.</string>
+    <string name="m_spielweg_gemerkt">The route through this phone works – from now on BlockBridge uses it right away (option “Route the game connection through this phone”).</string>
     <string name="hintergrund_knopf">🔋 Allow in background (screen may then be off)</string>
     <string name="hintergrund_titel">Run in the background</string>
     <string name="hintergrund_text">To keep BlockBridge running with the screen off, battery optimization must be off for BlockBridge. Tap “Allow” in the next window.\n\nSome phones have an extra restriction of their own. Then choose “App settings” → Battery → “Unrestricted” or “Allow background activity”.\n\nBlockBridge hardly uses any battery: it stops by itself once the console is on the server.</string>

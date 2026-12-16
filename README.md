@@ -40,7 +40,13 @@ Praktisch im Alltag:
 - **Schnellschalter:** Kachel „BlockBridge“ in den Schnelleinstellungen (oben herunterwischen) –
   ein Tipp startet oder stoppt die Brücke. Ab Android 13 fügt der Knopf in der App sie hinzu.
 - **Automatisch beenden:** Ist die Konsole auf dem Server, stoppt BlockBridge von
-  selbst – eine Minute, nachdem der Server sie angenommen hat (Haken in der App, standardmäßig an).
+  selbst – 3 Minuten, nachdem der Server sie angenommen hat, wenn die Konsole nicht zurückkommt
+  (Haken in der App, standardmäßig an).
+- **Ausweichweg über das Handy:** Klappt die direkte Spielverbindung zwischen Konsole und Server
+  nicht (Fehler „Door“, InitialConnection-83), läuft der nächste Versuch über das Handy: Es reicht
+  die Spieldaten unverändert durch (sie bleiben zwischen Konsole und Server verschlüsselt). Dann
+  muss BlockBridge laufen, solange gespielt wird; danach beendet es sich selbst. Hat der Weg
+  geklappt, nimmt BlockBridge ihn ab dann gleich (Haken „Spielverbindung über dieses Handy“).
 - **Bildschirm aus:** Einmal „Im Hintergrund erlauben“ antippen, dann läuft die Brücke auch bei
   ausgeschaltetem Bildschirm (Akku-Sparmodus aus für BlockBridge).
 - Name, Version und Spielerzahl deiner Server stehen schon beim Öffnen der App da.
@@ -62,6 +68,8 @@ Anmeldung der Konsole an deinen Server weiter.
   Namen oder Wohnort als DuckDNS-Namen.
 - Das Relais auf dem Handy (TCP 7560) ist nur im WLAN erreichbar, nur während BlockBridge läuft,
   und reicht ausschließlich Minecraft-Beitrittsanfragen an deinen Server weiter.
+- Beim Ausweichweg nimmt das Handy Spieldaten nur von der Konsole an, die gerade gewechselt ist,
+  und schickt sie nur an die Adresse, die dein Server in seiner Antwort genannt hat.
 - Die Konsole meldet sich beim Server mit ihrem eigenen Konto an; BlockBridge sieht keine Passwörter.
 - **Updates:** Beim Öffnen fragt BlockBridge höchstens alle 6 Stunden bei GitHub (`api.github.com`)
   nach einer neuen Version, außerdem sofort, wenn eine Konsole mit neuerer Minecraft-Version

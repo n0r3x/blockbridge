@@ -3,7 +3,8 @@ package main
 // Signalisierungs-Relais: Statt die Konsole direkt zum Server zu schicken, schickt BlockBridge sie an
 // sich selbst (HTTP auf dem Handy). Die Anfragen der Konsole (GET /v1/join, POST /v1/join/{id}) gehen
 // unverändert an den Server, die Antworten unverändert zurück. Die Spielverbindung selbst läuft
-// danach direkt zwischen PS5 und Server (die Adressen stehen in Angebot und Antwort).
+// danach direkt zwischen Konsole und Server (die Adressen stehen in Angebot und Antwort) – oder,
+// wenn das nicht klappt, über dieses Handy (spielweg.go).
 //
 // Zweck: sichtbar machen, was beim Wechsel zum Server passiert. Die Konsole meldet dort bisher nur
 // „InitialConnection-115“ (NetherNetClientSignalingError). Test mit 1.3.4: Die Konsole fragt nur per
@@ -63,7 +64,7 @@ func (r *relais) ServeHTTP(w http.ResponseWriter, req *http.Request) {
 	switch {
 	case req.Method == http.MethodGet && pfad == "/v1/join":
 		detail(tf("Relais: Konsole %s fragt die Serverinfo ab.", von))
-		r.weiter(w, req, nil, func(status int, body []byte) {
+		r.weiter(w, req, nil, nil, func(status int, body []byte) {
 			if status/100 != 2 {
 				melde(tf("Relais: Server antwortet auf die Serverinfo mit Status %d (%s).", status, kurzText(string(body), 160)))
 				return
@@ -75,7 +76,36 @@ func (r *relais) ServeHTTP(w http.ResponseWriter, req *http.Request) {
 		angebot := tf("Relais: Verbindungsangebot der Konsole: %d Zeichen, Kennung: %s, Adressen: %s.",
 			len(body), kennungInfo(string(body)), kandidatenListe(string(body)))
 		detail(angebot)
-		r.weiter(w, req, body, func(status int, antwort []byte) {
+		weg, gescheitert := wegFuer(von)
+		switch gescheitert {
+		case wegDirekt:
+			melde(t("Der direkte Weg zum Server hat eben nicht geklappt – dieser Versuch läuft über dieses Handy."))
+		case wegHandy:
+			melde(t("Der Weg über dieses Handy hat eben nicht geklappt – dieser Versuch geht direkt zum Server."))
+		}
+		var sv *spielverbindung
+		aendere := func(status int, antwort []byte) []byte {
+			if status/100 != 2 || weg != wegHandy {
+				return antwort
+			}
+			detail(tf("Relais: Antwort des Servers: Status %d, %d Zeichen, Kennung: %s, Adressen: %s.",
+				status, len(antwort), kennungInfo(string(antwort)), kandidatenListe(string(antwort))))
+			var eigene net.IP
+			if a, ok := req.Context().Value(http.LocalAddrContextKey).(net.Addr); ok {
+				if ta, ok := a.(*net.TCPAddr); ok {
+					eigene = ta.IP.To4()
+				}
+			}
+			neu, s, err := handyWegEinrichten(net.ParseIP(von).To4(), eigene, antwort)
+			if err != nil {
+				melde(tf("Spielweg über das Handy geht nicht (%s) – dieser Versuch geht direkt zum Server.", kurz(err)))
+				weg = wegDirekt
+				return antwort
+			}
+			sv = s
+			return neu
+		}
+		r.weiter(w, req, body, aendere, func(status int, antwort []byte) {
 			if status/100 != 2 {
 				if !ausfuehrlich {
 					melde(angebot)
@@ -83,8 +113,13 @@ func (r *relais) ServeHTTP(w http.ResponseWriter, req *http.Request) {
 				melde(tf("Relais: Server LEHNT AB – Status %d: %s", status, kurzText(string(antwort), 200)))
 				return
 			}
-			detail(tf("Relais: Antwort des Servers: Status %d, %d Zeichen, Kennung: %s, Adressen: %s.",
-				status, len(antwort), kennungInfo(string(antwort)), kandidatenListe(string(antwort))))
+			merkeVersuch(von, weg, sv)
+			if sv == nil {
+				detail(tf("Relais: Antwort des Servers: Status %d, %d Zeichen, Kennung: %s, Adressen: %s.",
+					status, len(antwort), kennungInfo(string(antwort)), kandidatenListe(string(antwort))))
+			} else {
+				detail(tf("Relais: an die Konsole geht stattdessen die Adresse dieses Handys: %s.", kandidatenListe(string(antwort))))
+			}
 			melde(t("✓ Der Server hat die Konsole angenommen. Viel Spaß!"))
 			melde("#A") // für die App: Wechsel geklappt
 		})
@@ -94,8 +129,10 @@ func (r *relais) ServeHTTP(w http.ResponseWriter, req *http.Request) {
 	}
 }
 
-// weiter reicht die Anfrage an den Server weiter (erst das Schema, das zuletzt ging).
-func (r *relais) weiter(w http.ResponseWriter, req *http.Request, body []byte, fertig func(int, []byte)) {
+// weiter reicht die Anfrage an den Server weiter (erst das Schema, das zuletzt ging). aendere
+// (darf nil sein) kann die Antwort umbauen, bevor sie an die Konsole geht; fertig bekommt die
+// Antwort so, wie die Konsole sie erhalten hat.
+func (r *relais) weiter(w http.ResponseWriter, req *http.Request, body []byte, aendere func(int, []byte) []byte, fertig func(int, []byte)) {
 	var letzterFehler error
 	for _, schema := range r.f.schemata() {
 		ziel := schema + r.f.adresse() + req.URL.RequestURI()
@@ -120,6 +157,9 @@ func (r *relais) weiter(w http.ResponseWriter, req *http.Request, body []byte, f
 		antwort, _ := io.ReadAll(io.LimitReader(res.Body, 1<<16))
 		_ = res.Body.Close()
 		cancel()
+		if aendere != nil {
+			antwort = aendere(res.StatusCode, antwort)
+		}
 		for k, v := range res.Header {
 			if k == "Content-Length" || k == "Connection" || k == "Transfer-Encoding" {
 				continue

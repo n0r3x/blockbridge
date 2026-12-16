@@ -180,6 +180,12 @@
         android:text="@string/auto_beenden"
         android:textSize="13sp" />
     <CheckBox
+        android:id="@+id/spielweg_handy"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/spielweg_handy"
+        android:textSize="13sp" />
+    <CheckBox
         android:id="@+id/ausfuehrlich"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"

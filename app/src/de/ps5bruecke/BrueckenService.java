@@ -136,6 +136,11 @@ public final class BrueckenService extends Service {
             befehl.add("-duckdns");
             befehl.add(Https.name(this));
         }
+        if (spielwegHandy(this)) {
+            // Der Weg über dieses Handy hat zuletzt geklappt: gleich beim ersten Versuch nehmen.
+            befehl.add("-spielweg");
+            befehl.add("handy");
+        }
         for (Favoriten.Eintrag e : aktive) {
             befehl.add(e.kernArgument());
         }
@@ -244,6 +249,22 @@ public final class BrueckenService extends Service {
             serverHatAngenommen();
             return;
         }
+        if (z.startsWith("#G ")) {
+            try {
+                spieleUeberHandy(Integer.parseInt(z.substring(3).trim()));
+            } catch (NumberFormatException egal) {
+                // unbekanntes Format: ignorieren
+            }
+            Protokoll.anstossen();
+            return;
+        }
+        if (z.equals("#W handy")) {
+            if (!spielwegHandy(this)) {
+                setzeSpielwegHandy(this, true);
+                Protokoll.melde(T.s(R.string.m_spielweg_gemerkt));
+            }
+            return;
+        }
         if (z.startsWith("#U ")) {
             updateFuerNeuesMinecraft();
             return;
@@ -279,6 +300,7 @@ public final class BrueckenService extends Service {
         sucheGesehen = false;
         haupt.removeCallbacks(autoStopp);
         autoVerzoegerung = 0;
+        spieleUeberHandy = 0;
         final Process p;
         synchronized (this) {
             p = prozess;
@@ -324,8 +346,13 @@ public final class BrueckenService extends Service {
     private static final String KEY_AUTO_BEENDEN = "auto_beenden";
     /** Nach dem Wechsel, wenn der Server die Annahme (noch) nicht gemeldet hat. */
     private static final long AUTO_STOPP_MS = 5L * 60 * 1000;
-    /** Nachdem der Server die Konsole angenommen hat (Relais braucht nur noch kurz Reserve). */
-    private static final long AUTO_STOPP_ANGENOMMEN_MS = 60L * 1000;
+    /**
+     * Nachdem der Server die Konsole angenommen hat bzw. das Spiel über dieses Handy zu Ende ist.
+     * 3 Minuten wie im Kern (wiederholungsFenster): Kommt die Konsole in dieser Zeit wieder, hat der
+     * direkte Weg nicht geklappt, und der nächste Versuch läuft über dieses Handy. Dafür muss
+     * BlockBridge dann noch laufen.
+     */
+    private static final long AUTO_STOPP_ANGENOMMEN_MS = 3L * 60 * 1000;
     /** 0 = kein automatisches Beenden geplant, sonst die aktuelle Wartezeit. */
     private volatile long autoVerzoegerung;
 
@@ -338,15 +365,44 @@ public final class BrueckenService extends Service {
     }
 
     private final Runnable autoStopp = () -> {
-        if (zustand == LAEUFT && autoBeenden(this)) {
+        if (zustand == LAEUFT && autoBeenden(this) && spieleUeberHandy == 0) {
             Protokoll.melde(T.s(R.string.auto_gestoppt));
             beende();
         }
     };
 
+    // ------------------------------------------------------------ Spielverbindung über dieses Handy
+
+    private static final String KEY_SPIELWEG_HANDY = "spielweg_handy";
+    /** Wie viele Spielverbindungen gerade über dieses Handy laufen (Kernzeile #G). Dann nicht beenden. */
+    static volatile int spieleUeberHandy = 0;
+
+    static boolean spielwegHandy(Context c) {
+        return c.getSharedPreferences("einstellungen", MODE_PRIVATE).getBoolean(KEY_SPIELWEG_HANDY, false);
+    }
+
+    static void setzeSpielwegHandy(Context c, boolean an) {
+        c.getSharedPreferences("einstellungen", MODE_PRIVATE).edit().putBoolean(KEY_SPIELWEG_HANDY, an).apply();
+    }
+
+    /** Solange das Spiel über dieses Handy läuft, darf sich BlockBridge nicht beenden. */
+    private void spieleUeberHandy(int anzahl) {
+        int vorher = spieleUeberHandy;
+        spieleUeberHandy = Math.max(0, anzahl);
+        if (spieleUeberHandy > 0) {
+            haupt.removeCallbacks(autoStopp);
+            autoVerzoegerung = 0;
+        } else if (vorher > 0 && autoBeenden(this)) {
+            autoVerzoegerung = AUTO_STOPP_ANGENOMMEN_MS;
+            haupt.removeCallbacks(autoStopp);
+            haupt.postDelayed(autoStopp, AUTO_STOPP_ANGENOMMEN_MS);
+            Protokoll.melde(T.s(R.string.auto_geplant_spielende));
+        }
+    }
+
     /** Eine Konsole wurde zum Server weitergeschickt: vorsorglich in 5 Minuten beenden. */
     private void wechselGeklappt() {
-        if (!autoBeenden(this) || autoVerzoegerung != 0) {
+        if (!autoBeenden(this) || autoVerzoegerung != 0 || spieleUeberHandy > 0) {
             return;
         }
         autoVerzoegerung = AUTO_STOPP_MS;
@@ -355,10 +411,10 @@ public final class BrueckenService extends Service {
         Protokoll.melde(T.s(R.string.auto_geplant));
     }
 
-    /** Der Server hat die Konsole angenommen: nach einer Minute beenden. */
+    /** Der Server hat die Konsole angenommen: nach 3 Minuten beenden, wenn sie nicht wiederkommt. */
     private void serverHatAngenommen() {
-        if (!autoBeenden(this)) {
-            return;
+        if (!autoBeenden(this) || spieleUeberHandy > 0) {
+            return; // läuft das Spiel über dieses Handy, beendet sich BlockBridge erst danach
         }
         boolean schonGemeldet = autoVerzoegerung == AUTO_STOPP_ANGENOMMEN_MS;
         autoVerzoegerung = AUTO_STOPP_ANGENOMMEN_MS;

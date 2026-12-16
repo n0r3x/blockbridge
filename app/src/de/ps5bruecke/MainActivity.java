@@ -29,6 +29,7 @@ import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.EditText;
@@ -67,6 +68,7 @@ public final class MainActivity extends Activity implements Protokoll.Beobachter
     private Versionen.Freigabe wartendesUpdate = null;
     private Button kachelKnopf;
     private Button hintergrundKnopf;
+    private CheckBox spielwegHandy;
     private final Handler takt = new Handler(Looper.getMainLooper());
     /** Solange die App sichtbar ist und die Brücke steht: Serverstatus jede Minute auffrischen. */
     private final Runnable statusRunde = new Runnable() {
@@ -94,6 +96,9 @@ public final class MainActivity extends Activity implements Protokoll.Beobachter
         CheckBox autoBeenden = findViewById(R.id.auto_beenden);
         autoBeenden.setChecked(BrueckenService.autoBeenden(this));
         autoBeenden.setOnCheckedChangeListener((k, an) -> BrueckenService.setzeAutoBeenden(this, an));
+        spielwegHandy = findViewById(R.id.spielweg_handy);
+        spielwegHandy.setChecked(BrueckenService.spielwegHandy(this));
+        spielwegHandy.setOnCheckedChangeListener((k, an) -> BrueckenService.setzeSpielwegHandy(this, an));
         kachelKnopf = findViewById(R.id.kachel);
         kachelKnopf.setOnClickListener(v -> kachelAnbieten());
         hintergrundKnopf = findViewById(R.id.hintergrund);
@@ -237,6 +242,18 @@ public final class MainActivity extends Activity implements Protokoll.Beobachter
         httpsStatus.setText(hs);
         httpsStatus.setVisibility(hs.isEmpty() ? View.GONE : View.VISIBLE);
         ausfuehrlich.setEnabled(z == BrueckenService.GESTOPPT);
+        // Der Kern kann den Haken setzen (Weg über dieses Handy hat geklappt), daher hier abgleichen.
+        boolean handy = BrueckenService.spielwegHandy(this);
+        if (spielwegHandy.isChecked() != handy) {
+            spielwegHandy.setChecked(handy);
+        }
+        // Läuft das Spiel über dieses Handy und ist die App offen: Bildschirm anlassen, dann
+        // antwortet das WLAN des Handys am schnellsten (Android drosselt es bei Bildschirm aus).
+        if (BrueckenService.spieleUeberHandy > 0) {
+            getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        } else {
+            getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        }
 
         if (z == BrueckenService.LAEUFT) {
             SpannableString s = new SpannableString("●  " + getString(R.string.status_laeuft, BrueckenService.laufendeAdresse));

@@ -45,7 +45,7 @@ import (
 	"github.com/sandertv/gophertunnel/minecraft/protocol/packet"
 )
 
-const version = "1.9"
+const version = "1.10"
 
 var ausgabe sync.Mutex
 
@@ -128,8 +128,10 @@ func main() {
 	flag.BoolVar(&ausfuehrlich, "ausfuehrlich", false, "ausführliches Protokoll (zur Fehlersuche)")
 	sprache := flag.String("sprache", "de", "Sprache der Meldungen: de oder en")
 	nurStatus := flag.Bool("nur-status", false, "nur einmal den Status der Server abfragen (#S-Zeilen) und beenden")
+	spielweg := flag.String("spielweg", wegDirekt, "erster Weg der Spielverbindung: direkt oder handy (über dieses Handy)")
 	flag.Parse()
 	englisch = *sprache == "en"
+	setzeBevorzugtenWeg(*spielweg)
 	if ip := net.ParseIP(strings.TrimSpace(*wlan)); ip != nil && ip.To4() != nil {
 		wlanAdresse = ip.To4()
 	}

@@ -102,4 +102,20 @@ var englischeTexte = map[string]string{
 	"• Verbindungsantwort gesendet (%s, ältere Konsole ohne Bestätigung).\n":     "• Connection answer sent (%s, older console without confirmation).\n",
 	"• Verbindungsantwort noch nicht gesendet.\n":                                "• Connection answer not sent yet.\n",
 	"✓ Der Server hat die Konsole angenommen. Viel Spaß!":                        "✓ The server accepted the console. Have fun!",
+
+	// Spielweg über das Handy (1.10)
+	"Adresse von Konsole oder Handy unbekannt":                                                   "address of console or phone unknown",
+	"keine passende Serveradresse in der Antwort (%d Adressen)":                                  "no usable server address in the answer (%d addresses)",
+	"Spielweg: Konsole %s ↔ Handy %s ↔ Server %s.":                                               "Game route: console %s ↔ phone %s ↔ server %s.",
+	"Spielweg: erstes Paket der Konsole (%s).":                                                   "Game route: first packet from the console (%s).",
+	"Spielweg: erste Antwort des Servers nach %d ms.":                                            "Game route: first answer from the server after %d ms.",
+	"Spielweg über das Handy: Die Konsole hat keine Spieldaten geschickt, auch nicht ans Handy.": "Route via the phone: the console sent no game data, not even to the phone.",
+	"Spielweg über das Handy: Die Konsole schickt Daten (%d Pakete), aber der Server antwortet nicht über UDP (%s). Der Spiel-Port des Servers ist von hier aus nicht erreichbar.": "Route via the phone: the console sends data (%d packets), but the server does not answer over UDP (%s). The server's game port cannot be reached from here.",
+	"✓ Die Spielverbindung läuft über dieses Handy. BlockBridge bitte laufen lassen, bis du den Server verlässt.":                                                                  "✓ The game connection runs through this phone. Please keep BlockBridge running until you leave the server.",
+	"Spielverbindung über dieses Handy beendet (%d Min., %.1f MB).":                                                                                                                "Game connection through this phone ended (%d min, %.1f MB).",
+	"Spielweg beendet: %d Pakete von der Konsole, %d vom Server.":                                                                                                                  "Game route closed: %d packets from the console, %d from the server.",
+	"Der direkte Weg zum Server hat eben nicht geklappt – dieser Versuch läuft über dieses Handy.":                                                                                 "The direct route to the server just failed – this attempt goes through this phone.",
+	"Der Weg über dieses Handy hat eben nicht geklappt – dieser Versuch geht direkt zum Server.":                                                                                   "The route through this phone just failed – this attempt goes directly to the server.",
+	"Spielweg über das Handy geht nicht (%s) – dieser Versuch geht direkt zum Server.":                                                                                             "Route via the phone not possible (%s) – this attempt goes directly to the server.",
+	"Relais: an die Konsole geht stattdessen die Adresse dieses Handys: %s.":                                                                                                       "Relay: the console gets this phone's address instead: %s.",
 }
