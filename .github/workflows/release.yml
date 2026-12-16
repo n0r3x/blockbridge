@@ -1,0 +1,62 @@
+# Release bauen: Bei jedem Push auf main schaut GitHub, ob es für die Version in app/build.sh schon
+# ein Release gibt. Wenn nicht, wird BlockBridge geprüft, getestet, signiert (Secrets
+# BLOCKBRIDGE_SCHLUESSEL und BLOCKBRIDGE_PASSWORT) und als Release veröffentlicht – die Apps finden
+# es dann von selbst. Siehe kern/werkzeuge/release.sh. Commits mit „[skip ci]“ lösen nichts aus.
+name: Release bauen
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "app/**"
+      - "kern/**"
+      - "CHANGELOG.md"
+      - ".github/workflows/release.yml"
+  workflow_dispatch:
+    inputs:
+      probe:
+        description: "Probelauf: alles bauen und prüfen, aber nichts veröffentlichen"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0 # für den Vergleich mit dem zuletzt veröffentlichten versionCode
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.26.x"
+          cache: false
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Android-Werkzeuge
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install \
+            "platforms;android-36" "build-tools;36.1.0" > /dev/null
+          echo "ANDROID_SDK_ROOT=$ANDROID_HOME" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_HOME=$ANDROID_NDK_LATEST_HOME" >> "$GITHUB_ENV"
+
+      - name: Prüfen, testen, bauen und veröffentlichen
+        env:
+          TROCKEN: ${{ inputs.probe && '1' || '0' }}
+          SCHLUESSEL_B64: ${{ secrets.BLOCKBRIDGE_SCHLUESSEL }}
+          SCHLUESSEL_PASS: ${{ secrets.BLOCKBRIDGE_PASSWORT }}
+          GH_TOKEN: ${{ github.token }}
+          GOTOOLCHAIN: local
+        run: bash kern/werkzeuge/release.sh

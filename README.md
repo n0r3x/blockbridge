@@ -93,9 +93,18 @@ an, baut und testet es mit einer Beispiel-Konsole und veröffentlicht die neue V
 Release. Die Apps melden sie dann von selbst – sofort, sobald eine Konsole mit der neuen
 Minecraft-Version beitritt. Klappt die automatische Anpassung nicht, öffnet der Wächter ein Issue.
 
-Für eigene Abspaltungen (Forks): Der Wächter braucht die Repository-Secrets
+### Neue Versionen veröffentlichen
+
+Releases baut GitHub selbst (`.github/workflows/release.yml`): Bei jedem Push auf `main` prüft
+der Ablauf, ob es für die Version in `app/build.sh` schon ein Release gibt. Wenn nicht, prüft und
+testet er BlockBridge, baut die signierte APK und veröffentlicht sie mit dem passenden Abschnitt
+aus `CHANGELOG.md`. Für eine neue Version also `VERSION_CODE`/`VERSION_NAME` in `app/build.sh`
+und `const version` in `kern/main.go` erhöhen, den Abschnitt in `CHANGELOG.md` schreiben,
+hochladen.
+
+Für eigene Abspaltungen (Forks): Wächter und Release-Ablauf brauchen die Repository-Secrets
 `BLOCKBRIDGE_SCHLUESSEL` (Signaturschlüssel `.jks` als Base64) und `BLOCKBRIDGE_PASSWORT`.
-Ohne sie baut und testet er nur und meldet das Ergebnis als Issue.
+Ohne sie baut und testet der Wächter nur und meldet das Ergebnis als Issue.
 
 ## Fehlersuche
 
