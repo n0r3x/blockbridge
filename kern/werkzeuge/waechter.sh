@@ -107,6 +107,22 @@ sed -i -E "s#^(hole gophertunnel sandertv/gophertunnel )[0-9a-f]{40} #\1$GT_COMM
 sed -i -E "s#^(hole go-nethernet df-mc/go-nethernet )[0-9a-f]{40} #\1$NN_COMMIT #" kern/third_party/hole.sh
 mach "Bibliotheken holen und BlockBridge-Anpassungen (Patches) anwenden" bash kern/third_party/hole.sh
 
+# pion/webrtc in derselben Hauptversion wie go-nethernet (Dezember 2026: v4 → v5). Der eigene
+# Quelltext nutzt nur, was in beiden gleich ist (Unterschiede fängt kern/rtcanpassung ab), darum
+# reicht es, den Importpfad umzustellen.
+umstellen_webrtc() {
+    local neu alt
+    neu=$(grep -oP 'github.com/pion/webrtc/\Kv[0-9]+' kern/third_party/go-nethernet/go.mod | head -n 1)
+    alt=$(grep -rhoP --include=*.go '"github.com/pion/webrtc/\Kv[0-9]+' kern --exclude-dir=vendor --exclude-dir=third_party | head -n 1)
+    echo "pion/webrtc: BlockBridge ${alt:-?}, go-nethernet ${neu:-?}"
+    [ -n "$neu" ] && [ -n "$alt" ] || return 1
+    [ "$neu" = "$alt" ] && return 0
+    grep -rlZ --include=*.go "github.com/pion/webrtc/$alt" kern --exclude-dir=vendor --exclude-dir=third_party |
+        xargs -0 sed -i -E "s#github.com/pion/webrtc/$alt([/\"])#github.com/pion/webrtc/$neu\1#g"
+    echo "Importe auf pion/webrtc/$neu umgestellt."
+}
+mach "pion/webrtc-Version angleichen" umstellen_webrtc
+
 pseudo() { # ordner → Go-Pseudo-Version des ausgecheckten Stands (wie „go list -m“ sie bildet)
     local d=$1 tag commit zeit
     commit=$(git -C "$d" rev-parse HEAD)
@@ -130,7 +146,7 @@ if [ "${WAECHTER_OHNE_NETZ:-0}" != 1 ]; then   # nur für Tests ohne Internet: v
     mach "Abhängigkeiten ordnen (go mod tidy)" env GOFLAGS=-mod=mod "$GO" mod tidy
     mach "kern/vendor erneuern (go mod vendor)" "$GO" mod vendor
 fi
-mach "Quelltext prüfen (go vet)" env GOFLAGS=-mod=vendor "$GO" vet . ./testkonsole
+mach "Quelltext prüfen (go vet)" env GOFLAGS=-mod=vendor "$GO" vet ./...
 mach "Kern bauen" env GOFLAGS=-mod=vendor "$GO" build -o "$TMP/kern" .
 mach "Testkonsole bauen" env GOFLAGS=-mod=vendor "$GO" build -o "$TMP/testkonsole" ./testkonsole
 cd "$WURZEL"

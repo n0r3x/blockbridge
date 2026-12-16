@@ -26,6 +26,8 @@ import (
 	"github.com/sandertv/gophertunnel/minecraft"
 	"github.com/sandertv/gophertunnel/minecraft/protocol"
 	"github.com/sandertv/gophertunnel/minecraft/protocol/packet"
+
+	"blockbridge/rtcanpassung"
 )
 
 type andereNummer struct {
@@ -110,7 +112,7 @@ func main() {
 	netz := minecraft.NetherNet{Signaling: d}
 	if *ohneAdressen {
 		var e webrtc.SettingEngine
-		e.SetIPFilter(func(net.IP) bool { return false })
+		rtcanpassung.IPFilter(&e, func(net.IP) bool { return false })
 		netz.Dialer.API = webrtc.NewAPI(webrtc.WithSettingEngine(e))
 	}
 	var netzwerk minecraft.Network = netz

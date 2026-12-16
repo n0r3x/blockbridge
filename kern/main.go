@@ -43,6 +43,8 @@ import (
 	"github.com/sandertv/gophertunnel/minecraft/protocol"
 	"github.com/sandertv/gophertunnel/minecraft/protocol/login"
 	"github.com/sandertv/gophertunnel/minecraft/protocol/packet"
+
+	"blockbridge/rtcanpassung"
 )
 
 const version = "1.10"
@@ -199,7 +201,7 @@ func main() {
 	// (kein Mobilfunk, kein IPv6) und die Prüfungen für die Diagnose mitzählen.
 	einst := webrtc.SettingEngine{LoggerFactory: iceProtokoll{}}
 	einst.SetNetworkTypes([]webrtc.NetworkType{webrtc.NetworkTypeUDP4})
-	einst.SetIPFilter(hub.lanAdresse)
+	rtcanpassung.IPFilter(&einst, hub.lanAdresse)
 	api := webrtc.NewAPI(webrtc.WithSettingEngine(einst))
 
 	// Serverkennung: nur, wenn das Angebot der Konsole selbst eine enthält (siehe kennungMitsenden).

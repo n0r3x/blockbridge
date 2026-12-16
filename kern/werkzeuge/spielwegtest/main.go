@@ -28,6 +28,8 @@ import (
 	"github.com/df-mc/go-nethernet"
 	"github.com/df-mc/go-nethernet/endpoint"
 	"github.com/pion/webrtc/v4"
+
+	"blockbridge/rtcanpassung"
 )
 
 func main() {
@@ -52,7 +54,7 @@ func api(behalte func(net.IP) bool, mitLoopback bool) *webrtc.API {
 	var e webrtc.SettingEngine
 	e.SetNetworkTypes([]webrtc.NetworkType{webrtc.NetworkTypeUDP4})
 	e.SetIncludeLoopbackCandidate(mitLoopback)
-	e.SetIPFilter(behalte)
+	rtcanpassung.IPFilter(&e, behalte)
 	return webrtc.NewAPI(webrtc.WithSettingEngine(e))
 }
 
